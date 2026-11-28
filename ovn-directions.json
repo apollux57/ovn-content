@@ -34,7 +34,7 @@
     "Turn <strong>right</strong> onto <strong>UT-167 N (Trappers Loop Rd)</strong>.",
     "Follow <strong>SR-167</strong> north to <strong>SR-39</strong>.",
     "Turn <strong>left (west)</strong> on to <strong>SR-39</strong> and continue around Pineview Reservoir to <strong>SR-158</strong>.",
-    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward Eden.",  
+    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward <strong>Eden</strong>.",  
     "Continue straight at the 4-way stop and climb <strong>SR-158 (Powder Mountain Rd)</strong> to <strong>Powder Mountain</strong>."
   ],
   "pm-i15-i84": [
@@ -46,13 +46,13 @@
     "Turn <strong>left (north)</strong> onto <strong>SR-167 (Trappers Loop Rd)</strong>.",
     "Follow <strong>SR-167</strong> north to <strong>SR-39</strong>.",
     "Turn <strong>left (west)</strong> on to <strong>SR-39</strong> and continue around Pineview Reservoir to <strong>SR-158</strong>.",
-    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward Eden.",  
+    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward <strong>Eden</strong>.",  
     "Continue straight at the 4-way stop and climb <strong>SR-158 (Powder Mountain Rd)</strong> to <strong>Powder Mountain</strong>."
   ],
   "pm-12th": [
     "Exit <strong>I-15 at Exit 344 (12th St)</strong> and head <strong>east</strong> on <strong>SR-39 (12th St)</strong>.",
     "Continue east through <strong>Ogden Canyon (SR-39)</strong> to Pineview Dam.",
-    "At the north end of the dam, turn <strong>left (north)</strong> onto <strong>SR-158</strong> toward Eden.",
+    "At the north end of the dam, turn <strong>left (north)</strong> onto <strong>SR-158</strong> toward <strong>Eden</strong>.",
     "Continue straight at the 4-way stop and climb <strong>SR-158 (Powder Mountain Rd)</strong> to <strong>Powder Mountain</strong>."
   ],
   "pm-2700n": [
@@ -70,7 +70,7 @@
     "Turn <strong>right</strong> onto <strong>UT-167 N (Trappers Loop Rd)</strong>.",
     "Follow <strong>SR-167</strong> north to <strong>SR-39</strong>.",
     "Turn <strong>left (west)</strong> on to <strong>SR-39</strong> and continue around Pineview Reservoir to <strong>SR-158</strong>.",
-    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward Eden.",
+    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward <strong>Eden</strong>.",
     "At the <strong>4-way</strong> stop turn <strong>left</strong> onto <strong>SR-162</strong>.",
     "Turn <strong>left</strong> onto <strong>E 3300 N</strong>.",
     "Turn <strong>left</strong> at <strong>N 3850 E</strong> and and follow it to <strong>Nordic Valley</strong>."
@@ -84,7 +84,7 @@
     "Turn <strong>left (north)</strong> onto <strong>SR-167 (Trappers Loop Rd)</strong>.",
     "Follow <strong>SR-167</strong> north to <strong>SR-39</strong>.",
     "Turn <strong>left (west)</strong> on to <strong>SR-39</strong> and continue around Pineview Reservoir to <strong>SR-158</strong>.",
-    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward Eden.",
+    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward <strong>Eden</strong></strong>.",
     "At the <strong>4-way</strong> stop turn <strong>left</strong> onto <strong>SR-162</strong>.",
     "Turn <strong>left</strong> onto <strong>E 3300 N</strong>.",
     "Turn <strong>left</strong> at <strong>N 3850 E</strong> and and follow it to <strong>Nordic Valley</strong>."
@@ -92,7 +92,7 @@
   "nv-12th": [
     "Exit <strong>I-15 at Exit 344 (12th St)</strong> and head <strong>east</strong> on <strong>SR-39 (12th St)</strong>.",
     "Continue east through <strong>Ogden Canyon (SR-39)</strong> to Pineview Dam.",
-    "At the north end of the dam, turn <strong>left (north)</strong> onto <strong>SR-158</strong> toward Eden.",
+    "At the dam turn <strong>left (north)</strong> onto <strong>SR-158</strong> toward <strong>Eden</strong>.",
     "At the <strong>4-way</strong> stop turn <strong>left</strong> onto <strong>SR-162</strong>.",
     "Turn <strong>left</strong> onto <strong>E 3300 N</strong>.",
     "Turn <strong>left</strong> at <strong>N 3850 E</strong> and and follow it to <strong>Nordic Valley</strong>."
@@ -112,7 +112,7 @@
     "Turn <strong>right</strong> onto <strong>UT-167 N (Trappers Loop Rd)</strong>.",
     "Follow <strong>SR-167</strong> north to <strong>SR-39</strong>.",
     "Turn <strong>left (west)</strong> on to <strong>SR-39</strong> and continue around Pineview Reservoir to <strong>SR-158</strong>.",
-    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward Eden.",
+    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward <strong>Eden</strong>.",
     "At the <strong>4-way stop</strong> turn <strong>left</strong> onto <strong>SR-162</strong>.",
     "At the <strong>3-way stop</strong> turn <strong>left</strong> onto <strong>E 4100 N</strong> then turn <strong>right</strong> onto <strong>N 3300 E</strong>.",
     "Turn <strong>slight left</strong> onto <strong>North Fork Rd</strong> and follow it to <strong>E 5950 N</strong>.",
@@ -127,7 +127,7 @@
     "Turn <strong>left (north)</strong> onto <strong>SR-167 (Trappers Loop Rd)</strong>.",
     "Follow <strong>SR-167</strong> north to <strong>SR-39</strong>.",
     "Turn <strong>left (west)</strong> on to <strong>SR-39</strong> and continue around Pineview Reservoir to <strong>SR-158</strong>.",
-    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward Eden.",
+    "Turn <strong>right</strong> at the dam onto <strong>SR-158</strong> toward <strong>Eden</strong>.",
     "At the <strong>4-way stop</strong> turn <strong>left</strong> onto <strong>SR-162</strong>.",
     "At the <strong>3-way stop</strong> turn <strong>left</strong> onto <strong>E 4100 N</strong>.",
     "Turn <strong>right</strong> onto <strong>N 3300 E</strong>.",
@@ -147,10 +147,13 @@
     "<strong>E 5950 N</strong> turns slightly left and becomes <strong>E 6225 N</strong>, follow it to <strong>North Fork Park / Ogden Nordic</strong>."
   ],
   "on-2700n": [
-    "Exit <strong>I-15</strong> at <strong>Exit 349</strong> for <strong>UT-134/2700 N</strong> and head <strong>east</strong> through North Ogden (<strong>W 2700 N</strong> becomes <strong>E 2600 N</strong>).",
-    "Turn <strong>left (north)</strong> onto <strong>N 1050 E</strong>, then <strong>right (east)</strong> onto <strong>E 3100 N</strong> which becomes <strong>North Ogden Divide Rd</strong>.",
+    "Exit <strong>I-15</strong> at <strong>Exit 349</strong> for <strong>UT-134/2700 N</strong> and head <strong>east</strong> through <strong>North Ogden</strong> (<strong>W 2700 N</strong> becomes <strong>E 2600 N</strong>).",
+    "Turn <strong>left (north)</strong> onto <strong>N 1050 E</strong>.",
+    "Turn <strong>right (east)</strong> onto <strong>E 3100 N</strong> which becomes <strong>North Ogden Divide Rd</strong>.",
     "Climb over <strong>North Ogden Divide</strong> and descend into Liberty / Eden (<strong>North Ogden Divide Rd</strong> becomes <strong>E 4100 N</strong>).",
-    "At the bottom of the Divide, turn <strong>left (north)</strong> onto <strong>North Fork Rd (3300 E / 4150 E)</strong>.",
-    "Follow <strong>North Fork Rd</strong> north to <strong>North Fork Park / Ogden Nordic</strong>."
+    "Turn <strong>left (north)</strong> onto <strong>North Fork Rd (3300 E / 4150 E)</strong>.",
+    "Turn <strong>slight left</strong> onto <strong>North Fork Rd</strong> and follow it to <strong>E 5950 N</strong>.",
+    "Turn <strong>left</strong> onto <strong>E 5950 N</strong>.",
+    "<strong>E 5950 N</strong> turns slightly left and becomes <strong>E 6225 N</strong>, follow it to <strong>North Fork Park / Ogden Nordic</strong>."
   ]
 }
