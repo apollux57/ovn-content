@@ -37,10 +37,10 @@ REQUIRED_VMS_SIGNS = [
 
 # Target corridors and keywords
 CORRIDOR_KEYWORDS = [
-    "SR-39", "SR-158", "SR-226", "SR-167", "I-84", "I-15",
+    "SR-39", "SR-158", "SR-226", "SR-167", "I-84", "I-15", "I-80",
     "OGDEN CANYON", "POWDER MOUNTAIN", "SNOWBASIN",
     "TRAPPERS LOOP", "NORTH OGDEN", "HUNTSVILLE", "EDEN", "WEBER CANYON",
-    "STATE ST",
+    "ECHO CANYON", "STATE ST",
 ]
 
 RESORTS = {
@@ -269,13 +269,16 @@ def get_udot_data():
     raw_roads = fetch_udot("roadconditions")
     roads = []
     for r in raw_roads:
-        name = r.get("RoadwayName", "")
-        if matches_corridor(name):
+        name = r.get("RoadwayName") or r.get("Roadway") or ""
+        desc = f"{name} {r.get('RoadCondition') or r.get('Condition') or ''} {r.get('Restriction') or ''}"
+        polyline = r.get("EncodedPolyline") or ""
+        if polyline and (matches_corridor(desc) or any(k in name.upper() for k in ("I-80", "I-84", "I-15", "SR-39", "SR-158", "SR-167", "SR-226"))):
             roads.append({
                 "roadway": name,
-                "condition": r.get("RoadCondition"),
-                "weather": r.get("WeatherCondition"),
-                "restriction": r.get("Restriction"),
+                "condition": r.get("RoadCondition") or r.get("Condition") or "Clear",
+                "weather": r.get("WeatherCondition") or "",
+                "restriction": r.get("Restriction") or "None",
+                "polyline": polyline,
             })
 
     raw_plows = fetch_udot("servicevehicles")
