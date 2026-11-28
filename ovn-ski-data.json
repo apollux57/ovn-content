@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-11-28T17:09:32.300537+00:00",
+  "updated_utc": "2026-11-28T17:10:27.696361+00:00",
   "udot": {
     "cameras": [
       {
@@ -7984,10 +7984,10 @@
       {
         "id": 260689,
         "name": "1M2GR4GC8NM029009",
-        "lat": 41.363799,
-        "lon": -111.784146,
-        "bearing": "194",
-        "last_updated": 1795885460
+        "lat": 41.349125,
+        "lon": -111.813852,
+        "bearing": "267",
+        "last_updated": 1795885760
       }
     ]
   },
@@ -7998,7 +7998,7 @@
         "current_period": {
           "number": 1,
           "name": "Today",
-          "startTime": "2026-11-28T07:00:00-07:00",
+          "startTime": "2026-11-28T10:00:00-07:00",
           "endTime": "2026-11-28T18:00:00-07:00",
           "isDaytime": true,
           "temperature": 38,
@@ -8006,22 +8006,22 @@
           "temperatureTrend": null,
           "probabilityOfPrecipitation": {
             "unitCode": "wmoUnit:percent",
-            "value": 63
+            "value": 17
           },
-          "windSpeed": "2 to 24 mph",
-          "windDirection": "WNW",
-          "icon": "https://api.weather.gov/icons/land/day/snow,60/wind_sct?size=medium",
-          "shortForecast": "Rain And Snow Likely then Mostly Sunny",
-          "detailedForecast": "Rain and snow likely before 8am, then a slight chance of rain and snow between 8am and 11am. Mostly sunny. High near 38, with temperatures falling to around 31 in the afternoon. West northwest wind 2 to 24 mph, with gusts as high as 37 mph. Chance of precipitation is 60%."
+          "windSpeed": "2 to 22 mph",
+          "windDirection": "NW",
+          "icon": "https://api.weather.gov/icons/land/day/snow,20/wind_sct?size=medium",
+          "shortForecast": "Slight Chance Rain And Snow then Mostly Sunny",
+          "detailedForecast": "A slight chance of rain and snow before 11am. Mostly sunny. High near 38, with temperatures falling to around 31 in the afternoon. Northwest wind 2 to 22 mph, with gusts as high as 37 mph. Chance of precipitation is 20%."
         },
         "upcoming": [
           {
             "name": "Today",
             "temp": 38,
             "unit": "F",
-            "wind": "2 to 24 mph",
-            "short": "Rain And Snow Likely then Mostly Sunny",
-            "detail": "Rain and snow likely before 8am, then a slight chance of rain and snow between 8am and 11am. Mostly sunny. High near 38, with temperatures falling to around 31 in the afternoon. West northwest wind 2 to 24 mph, with gusts as high as 37 mph. Chance of precipitation is 60%."
+            "wind": "2 to 22 mph",
+            "short": "Slight Chance Rain And Snow then Mostly Sunny",
+            "detail": "A slight chance of rain and snow before 11am. Mostly sunny. High near 38, with temperatures falling to around 31 in the afternoon. Northwest wind 2 to 22 mph, with gusts as high as 37 mph. Chance of precipitation is 20%."
           },
           {
             "name": "Tonight",
@@ -8134,7 +8134,7 @@
         "current_period": {
           "number": 1,
           "name": "Today",
-          "startTime": "2026-11-28T08:00:00-07:00",
+          "startTime": "2026-11-28T09:00:00-07:00",
           "endTime": "2026-11-28T18:00:00-07:00",
           "isDaytime": true,
           "temperature": 35,
@@ -8270,7 +8270,7 @@
         "current_period": {
           "number": 1,
           "name": "Today",
-          "startTime": "2026-11-28T08:00:00-07:00",
+          "startTime": "2026-11-28T10:00:00-07:00",
           "endTime": "2026-11-28T18:00:00-07:00",
           "isDaytime": true,
           "temperature": 41,
@@ -8406,7 +8406,7 @@
         "current_period": {
           "number": 1,
           "name": "Today",
-          "startTime": "2026-11-28T08:00:00-07:00",
+          "startTime": "2026-11-28T10:00:00-07:00",
           "endTime": "2026-11-28T18:00:00-07:00",
           "isDaytime": true,
           "temperature": 41,
@@ -8633,7 +8633,7 @@
       "wind_mph": 7,
       "wind_gust_mph": 22,
       "humidity": 65,
-      "obs_time_local": "2026-11-28 10:09:30"
+      "obs_time_local": "2026-11-28 10:10:20"
     }
   }
 }
