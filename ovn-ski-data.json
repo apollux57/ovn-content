@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-11-30T13:10:29.118753+00:00",
+  "updated_utc": "2026-11-30T13:13:31.318610+00:00",
   "udot": {
     "cameras": [
       {
@@ -5579,7 +5579,7 @@
         "name": "I-15 NB @ 5000 S / MP 300.98, MUR",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\n600 S\t6min\nAIRPORT\t10min"
+          "TIME TO\n600 S\t7min\nAIRPORT\t12min"
         ],
         "lat": 40.662215,
         "lon": -111.898744
@@ -5588,7 +5588,7 @@
         "name": "I-15 NB @ Milepost 14.02, WAS",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nCEDAR CITY\t35min\nZION PARK\t42min"
+          "TIME TO\nCEDAR CITY\t35min\nZION PARK\t46min"
         ],
         "lat": 37.153049,
         "lon": -113.479415
@@ -5606,7 +5606,7 @@
         "name": "I-15 SB @ Beaver / MP 113.3, BV",
         "roadway": "I-15",
         "messages": [
-          "CEDAR CITY\n44min",
+          "CEDAR CITY\n43min",
           "ST GEORGE\n1hr 22min"
         ],
         "lat": 38.312656,
@@ -5616,7 +5616,7 @@
         "name": "I-15 NB @ Milepost 90.05, RN",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nBEAVER\t17min\nRICHFIELD\t1hr 2min"
+          "TIME TO\nBEAVER\t18min\nRICHFIELD\t1hr 5min"
         ],
         "lat": 38.017388,
         "lon": -112.717684
@@ -5689,7 +5689,7 @@
         "name": "I-15 NB @ I-70 / Cove Fort / MP 130.15, BV",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nRICHFIELD\t32min\nFILLMORE\t27min"
+          "TIME TO\nRICHFIELD\t31min\nFILLMORE\t27min"
         ],
         "lat": 38.560146,
         "lon": -112.60467
@@ -5698,7 +5698,7 @@
         "name": "I-15 SB @ 8200 S / MP 296.64, MDV",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nBANGERTER\t6min\nTIMP HWY\t11min"
+          "TIME TO\nBANGERTER\t7min\nTIMP HWY\t13min"
         ],
         "lat": 40.601832,
         "lon": -111.904506
@@ -5707,7 +5707,7 @@
         "name": "I-15 SB @ 600 S / MP 307.49, SLC",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\n9000 S\t10min\nBANGERTER\t16min"
+          "TIME TO\n9000 S\t28min\nBANGERTER\t34min"
         ],
         "lat": 40.756425,
         "lon": -111.913377
@@ -5725,7 +5725,7 @@
         "name": "I-15 NB @ 200 S / MP 356.43, WIL",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nLOGAN\t34min\nBEAR LAKE\t1hr 21min"
+          "TIME TO\nLOGAN\t36min\nBEAR LAKE\t1hr 30min"
         ],
         "lat": 41.405993,
         "lon": -112.048637
@@ -5788,7 +5788,7 @@
         "name": "I-15 SB @ Scipio / MP 190.66, MD",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nFILLMORE\t19min\nCEDAR CITY\t1hr 42min"
+          "TIME TO\nFILLMORE\t19min\nCEDAR CITY\t1hr 41min"
         ],
         "lat": 39.280265,
         "lon": -112.094556
@@ -5842,7 +5842,7 @@
         "name": "I-15 SB @ 4800 S / MP 301.15, MUR",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nBANGERTER HWY\t10min\nTIMP HWY\t15min"
+          "TIME TO\nBANGERTER HWY\t21min\nTIMP HWY\t28min"
         ],
         "lat": 40.667325,
         "lon": -111.901867
@@ -5851,7 +5851,7 @@
         "name": "I-15 SB @ 800 N / MP 364.92, BRC",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nOGDEN 12 ST\t16min\nSLC\t43min"
+          "TIME TO\nOGDEN 12 ST\t22min\nSLC\t55min"
         ],
         "lat": 41.520313,
         "lon": -112.065365
@@ -5860,7 +5860,7 @@
         "name": "I-15 SB @ 300 S / MP 356.28, WIL",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\n12TH ST\t10min\nANTELOPE DR\t20min"
+          "TIME TO\n12TH ST\t15min\nANTELOPE DR\t32min"
         ],
         "lat": 41.403692,
         "lon": -112.048316
@@ -5923,7 +5923,7 @@
         "name": "I-15 NB @ Beaver / MP 106, BV",
         "roadway": "I-15",
         "messages": [
-          "I-70\n19min"
+          "I-70\n20min"
         ],
         "lat": 38.209103,
         "lon": -112.646606
@@ -5950,7 +5950,7 @@
         "name": "I-15 SB @ 2000 N / MP 61.27, CDC",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nST GEORGE\t41min\nLAS VEGAS\t2hr 12min"
+          "TIME TO\nST GEORGE\t42min\nLAS VEGAS\t2hr 12min"
         ],
         "lat": 37.712759,
         "lon": -113.067513
@@ -6050,7 +6050,7 @@
         "name": "I-15 NB @ 4000 S / MP 302.45, SL",
         "roadway": "I-15",
         "messages": [
-          "AIRPORT\nVIA I-80\t9min\nVIA SR-201\t10min"
+          "AIRPORT\nVIA I-80\t11min\nVIA SR-201\t13min"
         ],
         "lat": 40.685031,
         "lon": -111.902124
@@ -6059,7 +6059,7 @@
         "name": "I-15 NB @ 8050 S / MP 296.85, MDV",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nI-80 EAST\t8min\nAIRPORT\t14min"
+          "TIME TO\nI-80 EAST\t8min\nAIRPORT\t16min"
         ],
         "lat": 40.603771,
         "lon": -111.904463
@@ -6104,7 +6104,7 @@
         "name": "I-15 NB @ Milepost 246.48, STQ",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nPROVO\t17min\nSLC\t55min"
+          "TIME TO\nPROVO\t17min\nSLC\t59min"
         ],
         "lat": 39.997945,
         "lon": -111.762672
@@ -6122,7 +6122,7 @@
         "name": "I-15 NB @ 11450 S / MP 292.46, DPR",
         "roadway": "I-15",
         "messages": [
-          "AIRPORT\nVIA I-215\t18min\nVIA I-15\t18min"
+          "AIRPORT\nVIA I-215\t18min\nVIA I-15\t20min"
         ],
         "lat": 40.542126,
         "lon": -111.893833
@@ -6131,7 +6131,7 @@
         "name": "I-15 NB @ Fillmore / MP 161.43, MD",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nNEPHI\t50min\nPROVO\t1hr 21min"
+          "TIME TO\nNEPHI\t49min\nPROVO\t1hr 20min"
         ],
         "lat": 38.931807,
         "lon": -112.365068
@@ -6159,7 +6159,7 @@
         "name": "I-15 SB @ Milepost 246.48, STQ",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nNEPHI\t17min\nST GEORGE\t3hr 3min"
+          "TIME TO\nNEPHI\t17min\nST GEORGE\t3hr 6min"
         ],
         "lat": 39.997945,
         "lon": -111.763864
@@ -6186,7 +6186,7 @@
         "name": "I-15 SB @ I-70 / Cove Fort / MP 135.25, MD",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nCEDAR CITY\t58min\nST GEORGE\t1hr 36min"
+          "TIME TO\nCEDAR CITY\t58min\nST GEORGE\t1hr 38min"
         ],
         "lat": 38.600974,
         "lon": -112.608983
@@ -6396,7 +6396,7 @@
         "name": "I-15 NB @ Milepost 0.28, STG",
         "roadway": "I-15",
         "messages": [
-          "TIME TO\nZION PARK\t54min\nCEDAR CITY\t46min"
+          "TIME TO\nZION PARK\t57min\nCEDAR CITY\t46min"
         ],
         "lat": 37.004178,
         "lon": -113.618146
@@ -7982,10 +7982,10 @@
       {
         "id": 260801,
         "name": "1M2GR4JC6NM001010",
-        "lat": 41.258727,
-        "lon": -111.824984,
-        "bearing": "239",
-        "last_updated": 1796043774
+        "lat": 41.259803,
+        "lon": -111.82983,
+        "bearing": "61",
+        "last_updated": 1796044169
       }
     ]
   },
@@ -8629,9 +8629,56 @@
       "station_id": "KUTLIBER14",
       "temp_f": 33,
       "wind_mph": 0,
-      "wind_gust_mph": 1,
+      "wind_gust_mph": 0,
+      "winddir": 176,
       "humidity": 90,
-      "obs_time_local": "2026-11-30 06:10:18"
+      "pressure_in": 24.26,
+      "precip_total_in": 0.02,
+      "obs_time_local": "2026-11-30 06:13:28"
+    },
+    "KUTEDEN87": {
+      "station_id": "KUTEDEN87",
+      "temp_f": 33,
+      "wind_mph": 0,
+      "wind_gust_mph": 0,
+      "winddir": 54,
+      "humidity": 94,
+      "pressure_in": 29.47,
+      "precip_total_in": 0.0,
+      "obs_time_local": "2026-11-30 06:13:28"
+    },
+    "KUTHUNTS42": {
+      "station_id": "KUTHUNTS42",
+      "temp_f": 32,
+      "wind_mph": 0,
+      "wind_gust_mph": 4,
+      "winddir": 113,
+      "humidity": 95,
+      "pressure_in": 29.64,
+      "precip_total_in": 0.01,
+      "obs_time_local": "2026-11-30 06:13:25"
+    },
+    "KUTEDEN88": {
+      "station_id": "KUTEDEN88",
+      "temp_f": 38,
+      "wind_mph": 1,
+      "wind_gust_mph": 2,
+      "winddir": 185,
+      "humidity": 84,
+      "pressure_in": 29.94,
+      "precip_total_in": 0.04,
+      "obs_time_local": "2026-11-30 06:11:00"
+    },
+    "KUTEDEN21": {
+      "station_id": "KUTEDEN21",
+      "temp_f": 35,
+      "wind_mph": 0,
+      "wind_gust_mph": 4,
+      "winddir": 88,
+      "humidity": 88,
+      "pressure_in": 29.95,
+      "precip_total_in": 0.03,
+      "obs_time_local": "2026-11-30 06:00:50"
     }
   }
 }
