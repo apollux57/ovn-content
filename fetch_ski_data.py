@@ -9,7 +9,9 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 UDOT_API_KEY = os.environ.get("UDOT_API_KEY", "").strip()
+TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY", "").strip()
 UDOT_BASE = "https://www.udottraffic.utah.gov/api/v2/get"
+TOMTOM_FLOW_BASE = "https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json"
 SNOTEL_BASE = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data"
 NWS_HEADERS = {
     "User-Agent": "(ogdenvalleynews.com, contact@ogdenvalleynews.com)",
@@ -18,6 +20,18 @@ NWS_HEADERS = {
 
 # Bounding box covering Ogden Valley, Ogden Canyon, Weber Canyon, and North Ogden Divide
 BBOX = {"min_lat": 41.12, "max_lat": 41.45, "min_lon": -112.02, "max_lon": -111.60}
+
+# Key Ogden Valley & approach corridors for TomTom Flow Segment Data (8 calls per run)
+TOMTOM_CORRIDORS = [
+    {"id": "ogden_canyon", "name": "Ogden Canyon (SR-39)", "lat": 41.2425, "lon": -111.8835},
+    {"id": "trappers_loop", "name": "Trappers Loop (SR-167)", "lat": 41.1865, "lon": -111.8255},
+    {"id": "north_ogden_divide", "name": "North Ogden Divide", "lat": 41.3450, "lon": -111.9300},
+    {"id": "huntsville_sr39", "name": "Huntsville (SR-39)", "lat": 41.2610, "lon": -111.7710},
+    {"id": "eden_sr158", "name": "Eden / Powder Mtn Rd (SR-158)", "lat": 41.3265, "lon": -111.8125},
+    {"id": "i84_weber_canyon", "name": "I-84 Weber Canyon", "lat": 41.1380, "lon": -111.8350},
+    {"id": "i15_12th_st", "name": "I-15 Ogden (12th St)", "lat": 41.2445, "lon": -112.0110},
+    {"id": "i15_2700_n", "name": "I-15 Pleasant View (2700 N)", "lat": 41.3075, "lon": -112.0125},
+]
 
 # UDOT Cameras for route map
 REQUIRED_CCTV_IDS = {
@@ -94,11 +108,6 @@ SNOWBASIN_CONDITIONS_RE = re.compile(
 
 # Manual overrides for all 4 resorts.
 # Leave any field as None to use the automatic live feed.
-# Examples:
-#   "status": "Open" or "Closed"
-#   "projected_opening": "December 5, 2026"
-#   "snow_24h": "6", "base_depth": "28", "season_total": "54"
-#   "lifts_open": "5/12" (displays under "Trails" for ogden_nordic, e.g. "18 km" or "12/15")
 MANUAL_RESORT_OVERRIDES = {
     "snowbasin": {
         "status": None,
@@ -203,7 +212,6 @@ def get_udot_data():
         loc = f"{c.get('Location', '')} {c.get('Roadway', '')}"
         views = c.get("Views") or []
 
-        # Match any view whose URL contains one of our required CCTV IDs, otherwise take the first view
         matched_view = None
         cctv_id = None
         for v in views:
@@ -290,7 +298,6 @@ def get_udot_data():
         lat, lon = p.get("Latitude"), p.get("Longitude")
         bearing = p.get("Bearing") if p.get("Bearing") is not None else p.get("Heading")
 
-        # Fallback to latest snapshot in States if top-level lat/lon is missing
         if lat is None or lon is None:
             states = p.get("States") or []
             if states:
@@ -305,7 +312,6 @@ def get_udot_data():
         except (TypeError, ValueError):
             continue
 
-        # Covers I-80 Echo Canyon, I-84, I-15, and all Ogden Valley canyons
         if 40.95 <= f_lat <= 41.45 and -112.05 <= f_lon <= -111.40:
             plows.append({
                 "id": p.get("Id") or p.get("FleetId") or p.get("Name"),
@@ -317,7 +323,100 @@ def get_udot_data():
             })
     print(f"Matched {len(plows)} active plows in Ogden Valley / approach corridors.")
 
-    return {"cameras": cameras, "signs": signs, "rwis": rwis, "roads": roads, "plows": plows}
+    # UDOT Traffic Events (accidents, closures, construction, lane restrictions)
+    raw_events = fetch_udot("event")
+    events = []
+    for ev in raw_events:
+        lat, lon = ev.get("Latitude"), ev.get("Longitude")
+        roadway = ev.get("RoadwayName") or ev.get("Roadway") or ""
+        desc = ev.get("Description") or ev.get("Comment") or ""
+        if in_valley_bbox(lat, lon) or matches_corridor(f"{roadway} {desc}"):
+            try:
+                f_lat, f_lon = float(lat), float(lon)
+            except (TypeError, ValueError):
+                f_lat, f_lon = None, None
+            events.append({
+                "id": ev.get("ID") or ev.get("Id"),
+                "type": ev.get("EventType") or "Incident",
+                "subtype": ev.get("EventSubType") or "",
+                "roadway": roadway,
+                "direction": ev.get("DirectionOfTravel") or "",
+                "description": desc,
+                "severity": ev.get("Severity") or "",
+                "is_full_closure": bool(ev.get("IsFullClosure")),
+                "lat": f_lat,
+                "lon": f_lon,
+                "last_updated": ev.get("LastUpdated"),
+            })
+    print(f"Matched {len(events)} UDOT traffic events in Ogden Valley / approach corridors.")
+
+    # UDOT Travel Alerts
+    raw_alerts = fetch_udot("alerts")
+    alerts = []
+    for al in raw_alerts:
+        msg = al.get("Message") or ""
+        regions = al.get("Regions") or []
+        regions_str = " ".join(str(r) for r in regions) if isinstance(regions, list) else str(regions)
+        combined = f"{msg} {regions_str}".upper()
+        if any(kw in combined for kw in ("REGION 1", "WEBER", "OGDEN", "SNOWBASIN", "POWDER", "SR-39", "SR-158", "SR-167", "I-84", "I-15")):
+            alerts.append({
+                "id": al.get("Id") or al.get("ID"),
+                "message": msg,
+                "high_importance": bool(al.get("HighImportance")),
+            })
+    print(f"Matched {len(alerts)} UDOT travel alerts.")
+
+    return {
+        "cameras": cameras,
+        "signs": signs,
+        "rwis": rwis,
+        "roads": roads,
+        "plows": plows,
+        "events": events,
+        "alerts": alerts,
+    }
+
+
+def get_tomtom_traffic_flow():
+    """Fetch live TomTom Flow Segment Data for key Ogden Valley corridors."""
+    if not TOMTOM_API_KEY:
+        print("Skipping TomTom flow: TOMTOM_API_KEY not set.")
+        return []
+
+    segments = []
+    for corr in TOMTOM_CORRIDORS:
+        params = {
+            "point": f"{corr['lat']},{corr['lon']}",
+            "unit": "MPH",
+            "key": TOMTOM_API_KEY,
+        }
+        try:
+            resp = SESSION.get(TOMTOM_FLOW_BASE, params=params, timeout=15)
+            resp.raise_for_status()
+            fsd = resp.json().get("flowSegmentData") or {}
+            coords_raw = (fsd.get("coordinates") or {}).get("coordinate") or []
+            coords = [
+                [round(float(c["latitude"]), 5), round(float(c["longitude"]), 5)]
+                for c in coords_raw
+                if "latitude" in c and "longitude" in c
+            ]
+            if not coords:
+                continue
+            segments.append({
+                "id": corr["id"],
+                "name": corr["name"],
+                "current_speed": fsd.get("currentSpeed"),
+                "free_flow_speed": fsd.get("freeFlowSpeed"),
+                "current_travel_time": fsd.get("currentTravelTime"),
+                "free_flow_travel_time": fsd.get("freeFlowTravelTime"),
+                "confidence": fsd.get("confidence"),
+                "road_closure": bool(fsd.get("roadClosure")),
+                "coordinates": coords,
+            })
+        except Exception as e:
+            print(f"TomTom flow error ({corr['id']}): {e}")
+    print(f"Fetched {len(segments)}/{len(TOMTOM_CORRIDORS)} TomTom traffic flow corridors.")
+    return segments
 
 
 def get_nws_resort_weather():
@@ -684,13 +783,11 @@ def fetch_ogden_nordic_direct_report():
     text = html.unescape(re.sub(r"<[^>]+>", " ", cleaned))
     text = re.sub(r"\s+", " ", text).strip()
 
-    # Count trail lengths (e.g. "0.87km", "1.9km") and status keywords on the Nordic Pulse report
     km_matches = [float(x) for x in re.findall(r"\b(\d+(?:\.\d+)?)\s*km\b", text, re.IGNORECASE)]
     groomed_hits = len(re.findall(r"\b(?:Groomed|Trackset|Packed)\b", text, re.IGNORECASE))
     open_hits = len(re.findall(r"\bOpen\b", text, re.IGNORECASE))
     closed_all = bool(re.search(r"\b(?:Closed\s+for\s+the\s+season|All\s+trails\s+closed)\b", text, re.IGNORECASE))
 
-    # Extract groomed km if Nordic Pulse displays a summary like "18.5 km Groomed"
     km_summary = re.search(r"(\d+(?:\.\d+)?)\s*km\s*(?:Groomed|Open)", text, re.IGNORECASE)
 
     if not km_matches and not km_summary and not groomed_hits:
@@ -710,7 +807,7 @@ def fetch_ogden_nordic_direct_report():
         "snow_24h": None,
         "base_depth": None,
         "season_total": None,
-        "lifts_open": trails_display,  # Displays under "Trails" for ogden_nordic
+        "lifts_open": trails_display,
         "runs_open": None,
         "source_url": OGDEN_NORDIC_REPORT_URL,
     }
@@ -772,7 +869,6 @@ def get_resort_snow_reports():
             print(f"Ski Utah report error for {key}: {e}")
             reports[key] = {"status": "Closed", "error": str(e), "source_url": report_url}
 
-    # Prefer direct resort reports over Ski Utah when available
     sb_direct = fetch_snowbasin_direct_report()
     if sb_direct:
         reports["snowbasin"] = sb_direct
@@ -789,7 +885,6 @@ def get_resort_snow_reports():
     if on_direct:
         reports["ogden_nordic"] = on_direct
 
-    # Apply manual overrides for all 4 resorts
     for key, overrides in MANUAL_RESORT_OVERRIDES.items():
         base = reports.get(key, {
             "status": "Closed",
@@ -863,7 +958,6 @@ def fetch_snowbasin_weather():
         print(f"Snowbasin weather request error: {e}")
         return None
 
-    # Strip script/style blocks and HTML tags using stdlib only
     cleaned = re.sub(
         r"<(script|style|noscript)\b[^>]*>.*?</\1>",
         " ",
@@ -873,7 +967,6 @@ def fetch_snowbasin_weather():
     text = html.unescape(re.sub(r"<[^>]+>", " ", cleaned))
     text = re.sub(r"\s+", " ", text).strip()
 
-    # Isolate the text window right after "Mid Mountain" (fallback to "Base")
     anchor = re.search(r"\bMid[\s\-]?Mountain\b", text, re.IGNORECASE)
     if not anchor:
         anchor = re.search(r"\bBase(?:\s+Area)?\b", text, re.IGNORECASE)
@@ -956,8 +1049,6 @@ def get_resort_current_weather():
                     "wind": str(wind).strip() if wind else None,
                     "source_url": url,
                 }
-                if not cond_str:
-                    print(f"Resort JSON ({key}) has no matched condition. Sample: {str(data)[:400]}")
             else:
                 top_keys = list(data.keys()) if isinstance(data, dict) else type(data).__name__
                 print(f"Resort JSON ({key}) parsed but no temp key matched. Top keys: {top_keys}")
@@ -1017,6 +1108,13 @@ def main():
             print(f"UDOT {key} returned empty; retaining previous data.")
             udot[key] = prev_udot[key]
 
+    # TomTom Traffic Flow: preserve previous segments if TomTom hiccups
+    traffic_flow = get_tomtom_traffic_flow()
+    prev_flow = prev.get("traffic_flow") or []
+    if not traffic_flow and prev_flow:
+        print("TomTom traffic flow returned empty; retaining previous data.")
+        traffic_flow = prev_flow
+
     # NWS: preserve individual resort forecasts if a lookup errors out
     nws = get_nws_resort_weather()
     prev_nws_resorts = (prev.get("nws") or {}).get("resorts") or {}
@@ -1061,6 +1159,7 @@ def main():
     payload = {
         "updated_utc": datetime.now(timezone.utc).isoformat(),
         "udot": udot,
+        "traffic_flow": traffic_flow,
         "nws": nws,
         "snotel": snotel,
         "snow_reports": snow_reports,
