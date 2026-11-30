@@ -65,6 +65,8 @@ SNOTEL_STATIONS = {
     },
 }
 
+PWS_STATIONS = ["KUTLIBER14", "KUTEDEN87", "KUTHUNTS42", "KUTEDEN88", "KUTEDEN21"]
+
 SKI_UTAH_SLUGS = {
     "snowbasin": "snowbasin",
     "powder_mountain": "powder-mountain",
@@ -993,7 +995,10 @@ def fetch_pws_station(station_id):
             "temp_f": imp.get("temp"),
             "wind_mph": imp.get("windSpeed"),
             "wind_gust_mph": imp.get("windGust"),
+            "winddir": obs.get("winddir"),
             "humidity": obs.get("humidity"),
+            "pressure_in": imp.get("pressure"),
+            "precip_total_in": imp.get("precipTotal"),
             "obs_time_local": obs.get("obsTimeLocal"),
         }
     except Exception as e:
@@ -1042,16 +1047,16 @@ def main():
         if key not in resort_weather:
             resort_weather[key] = val
 
-    # PWS: preserve previous KUTLIBER14 observation if Weather Underground hiccups
-    pws_kutliber14 = fetch_pws_station("KUTLIBER14")
+    # PWS: fetch all stations and preserve previous observation per station on error
     prev_pws = prev.get("pws") or {}
-    if pws_kutliber14:
-        pws_data = {"KUTLIBER14": pws_kutliber14}
-    elif "KUTLIBER14" in prev_pws:
-        print("PWS KUTLIBER14 failed; retaining previous observation.")
-        pws_data = {"KUTLIBER14": prev_pws["KUTLIBER14"]}
-    else:
-        pws_data = {}
+    pws_data = {}
+    for station_id in PWS_STATIONS:
+        obs = fetch_pws_station(station_id)
+        if obs:
+            pws_data[station_id] = obs
+        elif station_id in prev_pws:
+            print(f"PWS {station_id} failed; retaining previous observation.")
+            pws_data[station_id] = prev_pws[station_id]
 
     payload = {
         "updated_utc": datetime.now(timezone.utc).isoformat(),
