@@ -1,0 +1,14 @@
+{
+  "updated_utc": "2026-12-01 20:16 UTC",
+  "android": {
+    "status": "error",
+    "error": "Expecting value: line 1 column 1 (char 0)",
+    "total_installs": 0,
+    "active_devices": 0
+  },
+  "ios": {
+    "status": "error",
+    "error": "Unable to load PEM file. See https://cryptography.io/en/latest/faq/#why-can-t-i-import-my-pem-file for more details. InvalidData(Invalid symbol 92, offset 0.)",
+    "total_downloads": 0
+  }
+}
