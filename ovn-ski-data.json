@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-01T12:40:32.575830+00:00",
+  "updated_utc": "2026-12-01T12:41:08.160383+00:00",
   "udot": {
     "cameras": [
       {
@@ -15134,13 +15134,13 @@
     "KUTLIBER14": {
       "station_id": "KUTLIBER14",
       "temp_f": 37,
-      "wind_mph": 1,
+      "wind_mph": 0,
       "wind_gust_mph": 2,
-      "winddir": 73,
+      "winddir": 58,
       "humidity": 79,
       "pressure_in": 24.28,
       "precip_total_in": 0.01,
-      "obs_time_local": "2026-12-01 05:40:24"
+      "obs_time_local": "2026-12-01 05:41:04"
     },
     "KUTEDEN87": {
       "station_id": "KUTEDEN87",
@@ -15151,18 +15151,18 @@
       "humidity": 93,
       "pressure_in": 29.49,
       "precip_total_in": 0.01,
-      "obs_time_local": "2026-12-01 05:40:28"
+      "obs_time_local": "2026-12-01 05:41:04"
     },
     "KUTHUNTS42": {
       "station_id": "KUTHUNTS42",
       "temp_f": 33,
       "wind_mph": 0,
       "wind_gust_mph": 4,
-      "winddir": 135,
+      "winddir": 158,
       "humidity": 94,
       "pressure_in": 29.67,
       "precip_total_in": 0.0,
-      "obs_time_local": "2026-12-01 05:40:16"
+      "obs_time_local": "2026-12-01 05:40:52"
     },
     "KUTEDEN88": {
       "station_id": "KUTEDEN88",
