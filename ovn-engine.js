@@ -16,7 +16,9 @@
     articles: {
       file: 'ovn-articles.json',
       hashPrefix: 'article:',
-      homeHasSearch: true,
+      defaultHomeMax: 5,
+      legacyMaxVar: 'OVN_ARTICLES_MAX_ITEMS',
+      homeHasSearch: false,
       portrait: false,
       signoff: false,
       flipbook: false,
@@ -1321,7 +1323,9 @@
     }
 
     var pageSizeAttr = parseInt(el.getAttribute('data-page-size'), 10);
-    var pageSize = (!isNaN(pageSizeAttr) && pageSizeAttr > 0) ? pageSizeAttr : DEFAULT_PAGE_SIZE;
+    var pageSize = (!isNaN(pageSizeAttr) && pageSizeAttr > 0)
+      ? pageSizeAttr
+      : ((mode === 'home' && !isNaN(maxAttr) && maxAttr > 0) ? maxAttr : DEFAULT_PAGE_SIZE);
 
     var searchAttr = el.getAttribute('data-search');
     var hasSearch;
