@@ -366,6 +366,56 @@
     return html;
   }
 
+  function isTopOrderedLine(trimmed, inOl) {
+    if (/^\d+\.\s+/.test(trimmed)) return true;
+    if (/^(?:X{1,3}(?:IX|IV|V?I{0,3})|IX|IV|VI{0,3}|I{1,3})\.\s+/.test(trimmed)) return true;
+    if (inOl && /^(?=[MDCLXVI]+\.\s)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})\.\s+/.test(trimmed)) return true;
+    return false;
+  }
+
+  function isSubOrderedLine(line) {
+    return /^(?: {2,}|\t+)(?:[a-z]{1,2}\.|\d+\.)\s+/.test(line);
+  }
+
+  function stripOrderedMarker(trimmed) {
+    return trimmed.replace(/^(?:\d+|[MDCLXVI]+|[a-z]{1,2})\.\s+/, '');
+  }
+
+  function createListWriter() {
+    var stack = [];
+    return {
+      inOl: function() { return stack.length > 0 && stack[0].tag === 'ol'; },
+      closeTop: function() {
+        var top = stack.pop();
+        if (!top) return '';
+        return (top.liOpen ? '</li>' : '') + '</' + top.tag + '>';
+      },
+      closeAll: function() {
+        var out = '';
+        while (stack.length) out += this.closeTop();
+        return out;
+      },
+      addItem: function(tag, depth, contentHtml) {
+        var out = '';
+        while (stack.length > depth) out += this.closeTop();
+        if (stack.length === depth && stack[depth - 1].tag !== tag) out += this.closeTop();
+        if (depth === 2 && stack.length === 0) {
+          out += '<' + tag + '><li>';
+          stack.push({ tag: tag, liOpen: true });
+        }
+        if (stack.length < depth) {
+          out += '<' + tag + '>';
+          stack.push({ tag: tag, liOpen: false });
+        }
+        var cur = stack[depth - 1];
+        if (cur.liOpen) out += '</li>';
+        out += '<li>' + contentHtml;
+        cur.liOpen = true;
+        return out;
+      }
+    };
+  }
+
   function getTodayIso() {
     var d = new Date();
     var y = d.getFullYear();
@@ -419,15 +469,13 @@
       if (!str) return '';
       var lines = String(str).split(/\r?\n/);
       var html = '';
-      var listDepth = 0;
+      var lw = createListWriter();
       var tableBuf = [];
       var needBreakBeforeText = false;
 
       function closeList() {
-        if (listDepth > 0) {
-          while (listDepth > 0) { html += '</ul>'; listDepth--; }
-          needBreakBeforeText = false;
-        }
+        var closed = lw.closeAll();
+        if (closed) { html += closed; needBreakBeforeText = false; }
       }
       function flushTable() {
         if (tableBuf.length) {
@@ -448,13 +496,13 @@
         flushTable();
 
         if (/^(?: {2,}|\t+)[-*•]\s+/.test(line)) {
-          if (listDepth === 0) { html += '<ul><ul>'; listDepth = 2; }
-          else if (listDepth === 1) { html += '<ul>'; listDepth = 2; }
-          html += '<li>' + linkify(trimmed.replace(/^[-*•]\s+/, ''), true) + '</li>';
+          html += lw.addItem('ul', 2, linkify(trimmed.replace(/^[-*•]\s+/, ''), true));
         } else if (/^[-*•]\s+/.test(trimmed)) {
-          if (listDepth === 0) { html += '<ul>'; listDepth = 1; }
-          else if (listDepth === 2) { html += '</ul>'; listDepth = 1; }
-          html += '<li>' + linkify(trimmed.replace(/^[-*•]\s+/, ''), true) + '</li>';
+          html += lw.addItem('ul', 1, linkify(trimmed.replace(/^[-*•]\s+/, ''), true));
+        } else if (isSubOrderedLine(line)) {
+          html += lw.addItem('ol', 2, linkify(stripOrderedMarker(trimmed), true));
+        } else if (isTopOrderedLine(trimmed, lw.inOl())) {
+          html += lw.addItem('ol', 1, linkify(stripOrderedMarker(trimmed), true));
         } else {
           closeList();
           if (needBreakBeforeText) html += '<br>';
@@ -684,9 +732,9 @@
 
     function renderBody(paragraphs, slideshowsOut) {
       var html = '';
-      var listDepth = 0;
+      var lw = createListWriter();
       var tableBuf = [];
-      function closeList() { while (listDepth > 0) { html += '</ul>'; listDepth--; } }
+      function closeList() { html += lw.closeAll(); }
       function flushTable() { if (tableBuf.length) { html += renderTable(tableBuf, false); tableBuf = []; } }
 
       (paragraphs || []).forEach(function(block) {
@@ -758,13 +806,13 @@
           }
 
           if (/^(?: {2,}|\t+)[-*•]\s+/.test(line)) {
-            if (listDepth === 0) { html += '<ul><ul>'; listDepth = 2; }
-            else if (listDepth === 1) { html += '<ul>'; listDepth = 2; }
-            html += '<li>' + linkify(trimmed.replace(/^[-*•]\s+/, ''), false) + '</li>';
+            html += lw.addItem('ul', 2, linkify(trimmed.replace(/^[-*•]\s+/, ''), false));
           } else if (/^[-*•]\s+/.test(trimmed)) {
-            if (listDepth === 0) { html += '<ul>'; listDepth = 1; }
-            else if (listDepth === 2) { html += '</ul>'; listDepth = 1; }
-            html += '<li>' + linkify(trimmed.replace(/^[-*•]\s+/, ''), false) + '</li>';
+            html += lw.addItem('ul', 1, linkify(trimmed.replace(/^[-*•]\s+/, ''), false));
+          } else if (isSubOrderedLine(line)) {
+            html += lw.addItem('ol', 2, linkify(stripOrderedMarker(trimmed), false));
+          } else if (isTopOrderedLine(trimmed, lw.inOl())) {
+            html += lw.addItem('ol', 1, linkify(stripOrderedMarker(trimmed), false));
           } else {
             closeList();
             html += '<p>' + linkify(trimmed, false) + '</p>';
