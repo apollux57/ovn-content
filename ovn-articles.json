@@ -187,7 +187,9 @@
     "title": "The Third Annual Eden Balloon Festival Set for Saturday, September 26",
     "author": "",
     "location": "",
-    "date": "2 December 2026",
+    "date": "28 August 2026",
+    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261130-thumb-balloon-festival-400x400.webp",
+    "caption": "",
     "paragraphs": [
       "Come to Eden Park on Saturday, September 26, for a full day of balloons, music, food and community fun at the Third Annual Eden Balloon Festival. Ogden Valley is once again preparing to be painted with vibrant colors as hot air balloons rise against the backdrop of the Wasatch Mountains bringing the community together for a day filled with wonder, tradition, and small-town charm.",
       "Last year’s festival, which drew families, neighbors, and balloon enthusiasts alike, proved that the spirit of ballooning in the valley is alive and well. What began as a grassroots effort by a handful of local Valley residents has quickly grown into a beloved tradition. Organizers say the momentum from last year’s event inspired them to dream bigger, while still keeping the festival rooted in its original vision—community first.",
@@ -200,8 +202,7 @@
       "For many, the festival is more than just a day out—it’s a chance to reconnect with neighbors, celebrate local traditions, and create lasting memories in one of Utah’s most beautiful settings. Bring your lawn chairs, enjoy a wide variety of food truck options and spend time with friends and neighbors.",
       "Stay for the spectacular balloon glow, a dazzling finale to the day.",
       "Mark your calendar and join us at Eden Park on Saturday, September 26, for a memorable community celebration!"
-    ],
-    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261130-thumb-balloon-festival-400x400.webp"
+    ]
   },
   {
     "id": "2026-12-02-pineview-reservoir-pipeline-work-expected-to",
