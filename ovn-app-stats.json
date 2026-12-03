@@ -1,10 +1,10 @@
 {
-  "updated_utc": "2026-12-01 20:29 UTC",
+  "updated_utc": "2026-12-03 15:35 UTC",
   "android": {
-    "status": "error",
-    "error": "403 GET https://storage.googleapis.com/storage/v1/b/pubsite_prod_7580930907275578860/o?projection=noAcl&prefix=stats%2Finstalls%2Finstalls_com.ogdenvalleynews.ovn_&prettyPrint=false: ovn-play-stats@ovn-play-stats.iam.gserviceaccount.com does not have storage.objects.list access to the Google Cloud Storage bucket. Permission 'storage.objects.list' denied on resource '//storage.googleapis.com/projects/_/buckets/pubsite_prod_7580930907275578860' (or it may not exist).",
-    "total_installs": 0,
-    "active_devices": 0
+    "status": "ok",
+    "total_installs": 16,
+    "active_devices": 11,
+    "latest_date": "2026-11-28"
   },
   "ios": {
     "status": "pending_initial_48h",
