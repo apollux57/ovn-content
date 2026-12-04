@@ -326,9 +326,17 @@
 .ovn-feed .ovn-cap-justify { text-align: justify !important; }
 
 /* Inline Slideshow */
-.ovn-feed .ovn-slideshow { clear: both; position: relative; max-width: 760px; margin: 16px auto; border: 1px solid #ddd; border-radius: 6px; background: #111; overflow: hidden; }
+.ovn-feed .ovn-slideshow { position: relative; max-width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px; background: #111; overflow: hidden; }
+.ovn-feed .ovn-slideshow:not(.ovn-align-left):not(.ovn-align-right),
+.ovn-feed .ovn-slideshow.ovn-align-center { clear: both; max-width: 760px; margin: 16px auto; }
+.ovn-feed .ovn-slideshow.ovn-align-left { float: left; width: 320px; max-width: 45%; margin: 4px 20px 12px 0; }
+.ovn-feed .ovn-slideshow.ovn-align-right { float: right; width: 320px; max-width: 45%; margin: 4px 0 12px 20px; }
 .ovn-feed .ovn-slide-stage { position: relative; width: 100%; background: #111; text-align: center; }
 .ovn-feed .ovn-slide-img { width: 100%; max-height: 480px; object-fit: contain; display: block; margin: 0 auto; cursor: zoom-in; }
+.ovn-feed .ovn-slideshow.ovn-align-left .ovn-slide-img,
+.ovn-feed .ovn-slideshow.ovn-align-right .ovn-slide-img { max-height: 280px; }
+.ovn-feed .ovn-slideshow.ovn-align-left .ovn-slide-nav,
+.ovn-feed .ovn-slideshow.ovn-align-right .ovn-slide-nav { font-size: 18px; padding: 7px 10px; }
 .ovn-feed .ovn-slide-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.55); color: #fff; border: none; font-size: 22px; padding: 10px 14px; cursor: pointer; z-index: 2; }
 .ovn-feed .ovn-slide-nav:hover { background: rgba(0,0,0,0.85); }
 .ovn-feed .ovn-slide-prev { left: 0; border-radius: 0 4px 4px 0; }
@@ -616,5 +624,7 @@
   .ovn-feed .ovn-thumb { width: 150px; height: 112px; }
   .ovn-feed .ovn-portrait-wrap { float: none; width: 100%; max-width: 260px; margin: 0 auto 12px auto; }
   .ovn-feed .ovn-inline-fig.ovn-align-left,
-  .ovn-feed .ovn-inline-fig.ovn-align-right { float: none; width: 100% !important; max-width: 100% !important; margin: 10px 0; }
+  .ovn-feed .ovn-inline-fig.ovn-align-right,
+  .ovn-feed .ovn-slideshow.ovn-align-left,
+  .ovn-feed .ovn-slideshow.ovn-align-right { float: none; width: 100% !important; max-width: 100% !important; margin: 10px 0; }
 }
