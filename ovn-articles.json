@@ -639,10 +639,12 @@
     "author": "By The Ogden Valley News",
     "location": "",
     "date": "10 November 2026",
+    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261110-thumb-revised-traffic-plan-400x313.webp",
+    "caption": "",
     "paragraphs": [
-      "Full road closure Creek View Drive, between Patio Springs Drive and Willowbrook Lane, will be closed starting today November 9, 2026 and will last until November 23, 2026. The road closure is due to a new sewer line being installed. Traffic will be restricted to local traffic only during working hours and through traffic will be allowed at the end of each working day (after 5 PM)."
-    ],
-    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261110-thumb-revised-traffic-plan-400x313.webp"
+      "Full road closure Creek View Drive, between Patio Springs Drive and Willowbrook Lane, will be closed starting today November 9, 2026 and will last until November 23, 2026. The road closure is due to a new sewer line being installed. Traffic will be restricted to local traffic only during working hours and through traffic will be allowed at the end of each working day (after 5 PM).",
+      "[IMAGE: left | https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261110-thumb-revised-traffic-plan-400x313.webp]"
+    ]
   },
   {
     "id": "2026-10-26-construction-work-scheduled-in-ogden-canyon",
