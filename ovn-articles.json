@@ -196,13 +196,15 @@
     "author": "By The Ogden Valley News Staff",
     "location": "",
     "date": "15 November 2026",
+    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261115-thumb-earthquake-400x278.webp",
+    "caption": "",
     "paragraphs": [
       "A 3.4 magnitude earthquake rattled northern Utah on Saturday evening, sending tremors through Huntsville and several neighboring communities. Over 360 people submitted reports of feeling the ground move shortly after the seismic event occurred at 6:40 p.m. on November 14, 2026.",
+      "[IMAGE: left cap-justify | https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261115-thumb-earthquake-400x278.webp | A 3.4 magnitude earthquake was reported 7 miles southeast of Huntsville November 14, 2026. This map provided by the USGS shows the approximate location of the earthquake and nearby fault lines (shown in red)]",
       "The United States Geological Survey pinpointed the epicenter in the mountainous terrain roughly 7 miles southeast of Huntsville, just south of State Route 39 and northeast of Mountain Green. Originating at a relatively shallow depth of about 3.4 miles, or 5.09 kilometers, the tremor generated noticeable shaking across the immediate valley and beyond.",
       "While Huntsville residents experienced the most direct impact due to their proximity to the epicenter, the seismic waves radiated outward across county lines into Weber, Morgan, and Davis counties. Residents in nearby Ogden and Layton also reported feeling the evening shaking as the vibrations traveled west across the Wasatch Front.",
       "For more information visit the [USGS earthquake event page](https://earthquake.usgs.gov/earthquakes/eventpage/uu80164656/executive)."
-    ],
-    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261115-thumb-earthquake-400x278.webp"
+    ]
   },
   {
     "id": "2026-12-02-pineview-reservoir-pipeline-work-expected-to",
