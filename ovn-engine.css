@@ -242,10 +242,10 @@
 }
 .ovn-feed .ovn-body ol {
   margin: 0 0 10px 0 !important;
-  padding-left: 34px !important;
+  padding-left: 28px !important;
   font-size: 18px !important;
   line-height: 1.25 !important;
-  list-style-type: upper-roman;
+  list-style-type: decimal;
 }
 .ovn-feed .ovn-body ol ol {
   margin: 3px 0 4px 0 !important;
@@ -580,10 +580,10 @@
 }
 .ovn-feed .ovn-event-item ol {
   margin: 6px 0 8px 0 !important;
-  padding-left: 34px !important;
+  padding-left: 28px !important;
   font-size: 18px !important;
   line-height: 1.3 !important;
-  list-style-type: upper-roman;
+  list-style-type: decimal;
 }
 .ovn-feed .ovn-event-item ol ol {
   margin: 3px 0 4px 0 !important;
