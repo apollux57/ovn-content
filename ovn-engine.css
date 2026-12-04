@@ -301,6 +301,16 @@
   line-height: 1.25 !important;
   color: #333;
 }
+.ovn-feed .ovn-footer {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #eee;
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.35 !important;
+  color: #555;
+  clear: both;
+}
 .ovn-feed .ovn-clearfix::after { content: ""; display: table; clear: both; }
 
 /* Inline Floating & Centered Images */
