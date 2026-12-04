@@ -340,25 +340,28 @@
   },
   {
     "id": "2026-11-14-sick-day-kit",
-    "title": "Sick Day Kit",
+    "title": "Do You Have a Sick Day Kit?",
     "author": "By Ogden Valley Community Emergency Response Team (CERT)",
     "location": "",
     "date": "14 November 2026",
+    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261114-thumb-cert-400x230.webp",
+    "caption": "",
     "paragraphs": [
       "**Do You Have a Sick Day Kit?**",
       "What happens if you wake up tomorrow with the flu, a nasty cold, or a stomach bug? Now imagine that a winter storm has made the roads hazardous and a trip to the pharmacy difficult.",
       "**Would your household be prepared?**",
       "As winter approaches in Ogden Valley, we spend time preparing our homes, vehicles, and emergency supplies for snowstorms and power outages. But there's another kind of emergency we often overlook: getting sick.",
-      "A simple, well-stocked **Sick Day Kit** can help your family manage common illnesses without having to venture out when you're feeling miserable or road conditions are poor.",
+      "A simple, well-stocked Sick Day Kit can help your family manage common illnesses without having to venture out when you're feeling miserable or road conditions are poor.",
       "**What Should Be in Your Sick Day Kit?**",
-      "Consider keeping these supplies together in one convenient location:**Thermometer:** An essential tool for monitoring a fever.**Pain and fever relievers:** Acetaminophen or ibuprofen, as appropriate for your household.**Cold and cough medications:** Products recommended by your physician or pharmacist for congestion, coughing, and other symptoms.**Hydration supplies:** Water, broth, and oral rehydration solutions to replace fluids lost through fever, vomiting, or diarrhea.**Nasal saline spray:** Helps relieve dry and congested nasal passages.**Cool-mist humidifier:** Can help ease nasal congestion during our dry Utah winters.**Tissues, soap, and hand sanitizer:** Important supplies for limiting the spread of illness.**Easy-to-prepare foods:** Soup, crackers, and other simple foods that don't require much preparation. **Why Does This Matter in Ogden Valley?**",
+      "Consider keeping these supplies together in one convenient location:",
+      "- Thermometer: An essential tool for monitoring a fever.\n- Pain and fever relievers: Acetaminophen or ibuprofen, as appropriate for your household.\n- Cold and cough medications: Products recommended by your physician or pharmacist for congestion, coughing, and other symptoms.\n- Hydration supplies: Water, broth, and oral rehydration solutions to replace fluids lost through fever, vomiting, or diarrhea.\n- Nasal saline spray: Helps relieve dry and congested nasal passages.\n- Cool-mist humidifier: Can help ease nasal congestion during our dry Utah winters.\n- Tissues, soap, and hand sanitizer: Important supplies for limiting the spread of illness.\n- Easy-to-prepare foods: Soup, crackers, and other simple foods that don't require much preparation.",
+      "**Why Does This Matter in Ogden Valley?**",
       "Living in our beautiful mountain valley comes with some challenges. Winter storms, icy roads, and occasional power outages can make even a routine trip to the store or pharmacy difficult.",
-      "Being prepared for a few days of illness means less stress for your family and fewer unnecessary trips during dangerous weather. **Take 15 Minutes This Week**",
+      "Being prepared for a few days of illness means less stress for your family and fewer unnecessary trips during dangerous weather. Take 15 Minutes This Week",
       "Find a small plastic container or designate a shelf in your medicine cabinet. Check what you already have, replace expired supplies, and add anything missing.",
-      "**CERT is about neighbors helping neighbors, but preparedness begins at home.**",
+      "CERT is about neighbors helping neighbors, but preparedness begins at home.",
       "A little planning today can make a big difference when illness strikes tomorrow."
-    ],
-    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261114-thumb-cert-400x230.webp"
+    ]
   },
   {
     "id": "2026-11-14-landowners-this-one-is-worth-reading",
