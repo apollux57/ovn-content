@@ -140,6 +140,69 @@
       emailSubjectPrefix: 'Ogden Valley City: ',
       emailIntro: 'shared an Ogden Valley City article with you from The Ogden Valley News:'
     },
+    county: {
+      file: 'ovn-county.json',
+      hashPrefix: 'county:',
+      defaultHomeMax: 3,
+      legacyMaxVar: 'OVN_COUNTY_MAX_ITEMS',
+      portrait: true,
+      signoff: true,
+      flipbook: false,
+      isObituary: false,
+      trackArchive: 'County Archive Page',
+      trackHome: 'County Home Page',
+      loading: 'Loading County News...',
+      empty: 'No County articles available at this time.',
+      error: 'No County articles available right now.',
+      nounPlural: 'articles',
+      nounSingular: 'County Article',
+      backArchive: 'Back to All County Articles',
+      searchPlaceholder: 'Search county articles by headline, date, or keyword...',
+      emailSubjectPrefix: 'County News: ',
+      emailIntro: 'shared a County News article with you from The Ogden Valley News:'
+    },
+    state: {
+      file: 'ovn-state.json',
+      hashPrefix: 'state:',
+      defaultHomeMax: 3,
+      legacyMaxVar: 'OVN_STATE_MAX_ITEMS',
+      portrait: true,
+      signoff: true,
+      flipbook: false,
+      isObituary: false,
+      trackArchive: 'State Archive Page',
+      trackHome: 'State Home Page',
+      loading: 'Loading State News...',
+      empty: 'No State articles available at this time.',
+      error: 'No State articles available right now.',
+      nounPlural: 'articles',
+      nounSingular: 'State Article',
+      backArchive: 'Back to All State Articles',
+      searchPlaceholder: 'Search state articles by headline, date, or keyword...',
+      emailSubjectPrefix: 'State News: ',
+      emailIntro: 'shared a State News article with you from The Ogden Valley News:'
+    },
+    nation: {
+      file: 'ovn-nation.json',
+      hashPrefix: 'nation:',
+      defaultHomeMax: 3,
+      legacyMaxVar: 'OVN_NATION_MAX_ITEMS',
+      portrait: true,
+      signoff: true,
+      flipbook: false,
+      isObituary: false,
+      trackArchive: 'Nation Archive Page',
+      trackHome: 'Nation Home Page',
+      loading: 'Loading National News...',
+      empty: 'No National articles available at this time.',
+      error: 'No National articles available right now.',
+      nounPlural: 'articles',
+      nounSingular: 'National Article',
+      backArchive: 'Back to All National Articles',
+      searchPlaceholder: 'Search national articles by headline, date, or keyword...',
+      emailSubjectPrefix: 'National News: ',
+      emailIntro: 'shared a National News article with you from The Ogden Valley News:'
+    },
     letters: {
       file: 'ovn-letters.json',
       hashPrefix: 'letter:',
@@ -368,11 +431,8 @@
     return html;
   }
 
-  function isTopOrderedLine(trimmed, inOl) {
-    if (/^\d+\.\s+/.test(trimmed)) return true;
-    if (/^(?:X{1,3}(?:IX|IV|V?I{0,3})|IX|IV|VI{0,3}|I{1,3})\.\s+/.test(trimmed)) return true;
-    if (inOl && /^(?=[MDCLXVI]+\.\s)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})\.\s+/.test(trimmed)) return true;
-    return false;
+  function isTopOrderedLine(trimmed) {
+    return /^\d+\.\s+/.test(trimmed);
   }
 
   function isSubOrderedLine(line) {
@@ -380,7 +440,7 @@
   }
 
   function stripOrderedMarker(trimmed) {
-    return trimmed.replace(/^(?:\d+|[MDCLXVI]+|[a-z]{1,2})\.\s+/, '');
+    return trimmed.replace(/^(?:\d+|[a-z]{1,2})\.\s+/, '');
   }
 
   function createListWriter() {
@@ -503,7 +563,7 @@
           html += lw.addItem('ul', 1, linkify(trimmed.replace(/^[-*•]\s+/, ''), true));
         } else if (isSubOrderedLine(line)) {
           html += lw.addItem('ol', 2, linkify(stripOrderedMarker(trimmed), true));
-        } else if (isTopOrderedLine(trimmed, lw.inOl())) {
+        } else if (isTopOrderedLine(trimmed)) {
           html += lw.addItem('ol', 1, linkify(stripOrderedMarker(trimmed), true));
         } else {
           closeList();
@@ -813,7 +873,7 @@
             html += lw.addItem('ul', 1, linkify(trimmed.replace(/^[-*•]\s+/, ''), false));
           } else if (isSubOrderedLine(line)) {
             html += lw.addItem('ol', 2, linkify(stripOrderedMarker(trimmed), false));
-          } else if (isTopOrderedLine(trimmed, lw.inOl())) {
+          } else if (isTopOrderedLine(trimmed)) {
             html += lw.addItem('ol', 1, linkify(stripOrderedMarker(trimmed), false));
           } else {
             closeList();
