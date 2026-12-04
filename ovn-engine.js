@@ -842,14 +842,16 @@
             return;
           }
 
-          var ssMatch = trimmed.match(/^\[SLIDESHOW((?:\s+(?:\d+%|cap-(?:left|center|right|justify)))*)?:\s*([^\]]+)\]$/i);
+          var ssMatch = trimmed.match(/^\[SLIDESHOW((?:\s+(?:left|center|right|\d+%|cap-(?:left|center|right|justify)))*)?:\s*([^\]]+)\]$/i);
           if (ssMatch) {
             closeList();
             var ssMods = ssMatch[1] || '';
             var ssScaleM = ssMods.match(/(\d+)%/);
             var ssCapM = ssMods.match(/cap-(left|center|right|justify)/i);
+            var ssAlignM = ssMods.replace(/cap-(?:left|center|right|justify)/gi, '').match(/\b(left|center|right)\b/i);
             var ssScale = ssScaleM ? parseInt(ssScaleM[1], 10) : 100;
             var ssCapAlign = ssCapM ? ssCapM[1].toLowerCase() : 'left';
+            var ssAlign = ssAlignM ? ssAlignM[1].toLowerCase() : 'center';
             var slides = ssMatch[2].split('||').map(function(part) {
               var pieces = part.split('::');
               return { url: (pieces[0] || '').trim(), caption: (pieces[1] || '').trim() };
@@ -858,9 +860,20 @@
             if (slides.length) {
               var ssKey = 'ss-' + (++slideshowCounter);
               slideshowsOut.push({ key: ssKey, slides: slides });
-              var ssBoxStyle = (ssScale && ssScale !== 100) ? ' style="max-width:' + Math.round(760 * ssScale / 100) + 'px;"' : '';
-              var ssImgStyle = (ssScale && ssScale !== 100) ? ' style="max-height:' + Math.round(480 * ssScale / 100) + 'px;"' : '';
-              html += '<div class="ovn-slideshow" data-ss-key="' + ssKey + '"' + ssBoxStyle + '>' +
+              var ssBoxStyle = '';
+              var ssImgStyle = '';
+              if (ssScale && ssScale !== 100) {
+                if (ssAlign === 'center') {
+                  ssBoxStyle = ' style="max-width:' + Math.round(760 * ssScale / 100) + 'px;"';
+                  ssImgStyle = ' style="max-height:' + Math.round(480 * ssScale / 100) + 'px;"';
+                } else {
+                  var ssPx = Math.round(320 * ssScale / 100);
+                  var ssPct = Math.min(100, Math.round(45 * ssScale / 100));
+                  ssBoxStyle = ' style="width:' + ssPx + 'px;max-width:' + ssPct + '%;"';
+                  ssImgStyle = ' style="max-height:' + Math.round(280 * ssScale / 100) + 'px;"';
+                }
+              }
+              html += '<div class="ovn-slideshow ovn-align-' + ssAlign + '" data-ss-key="' + ssKey + '"' + ssBoxStyle + '>' +
                         '<div class="ovn-slide-stage">' +
                           '<button type="button" class="ovn-slide-nav ovn-slide-prev" aria-label="Previous">&#10094;</button>' +
                           '<img class="ovn-slide-img"' + ssImgStyle + ' src="' + escapeHtml(slides[0].url) + '" alt="' + escapeHtml(slides[0].caption) + '" />' +
