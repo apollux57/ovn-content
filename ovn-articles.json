@@ -462,9 +462,11 @@
   {
     "id": "2026-11-14-give-thanks-with-every-step-thanksgiving-day",
     "title": "Give Thanks with Every Step: Thanksgiving Day Run/Walk Coming Up!",
-    "author": "",
+    "author": "By The Ogden Valley News Staff",
     "location": "",
     "date": "14 November 2026",
+    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/stock/Turkey Run.webp",
+    "caption": "",
     "paragraphs": [
       "The nineteenth annual “Give Thanks with Every Step” Charity Run/Walk will be held Thanksgiving Day, November 26 at 8:30 a.m. The run begins at 2900 N. Highway 162 in Eden, in the parking lot of the Eden/Liberty LDS church located across from Snowcrest Jr. High School. No need to pre-register; just come and have some fun! There are two options for distance: 5K (3.1 miles) or 1.5 miles.",
       "The entry fee for the run/walk is a grocery bag of canned or boxed commercial food, or a monetary donation to benefit two local Ogden charities: Catholic Community Services or the Utah Youth Shelters and the Bishops Storehouse. Each year participants have generously filled trucks or trailers with their donations. If you can’t participate by walking or running, please consider coming by with a donation. Donations will be accepted between 8:00 and 10:00 a.m. at the starting line.",
@@ -472,8 +474,7 @@
       "Before sitting down to this year’s traditional November feast, please take time to give thanks by getting some healthy exercise and fresh air at this festive, non-competitive event and by donating to those who are less fortunate.",
       "For more information, please call Alisa Dunn at 801-824-5287.",
       "Rain or shine, snow or ice, the run/walk will happen! Please mark it on your calendar now, and we’ll look forward to seeing you then!"
-    ],
-    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20260830-thumb-the-ogden-valley-news-header-2-400x78.webp"
+    ]
   },
   {
     "id": "2026-11-14-fall-is-one-of-my-favorite-times-of-the-year",
