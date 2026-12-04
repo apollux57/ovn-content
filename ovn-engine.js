@@ -812,11 +812,15 @@
           }
           flushTable();
 
-          var imgMatch = trimmed.match(/^\[IMAGE:\s*(left|center|right)(?:\s+(\d+)%)?\s*\|\s*([^|\]]+)(?:\|\s*([^\]]*))?\]$/i);
+          var imgMatch = trimmed.match(/^\[IMAGE:\s*(left|center|right)((?:\s+(?:\d+%|cap-(?:left|center|right|justify)))*)\s*\|\s*([^|\]]+)(?:\|\s*([^\]]*))?\]$/i);
           if (imgMatch) {
             closeList();
             var align = imgMatch[1].toLowerCase();
-            var scale = imgMatch[2] ? parseInt(imgMatch[2], 10) : 100;
+            var imgMods = imgMatch[2] || '';
+            var scaleM = imgMods.match(/(\d+)%/);
+            var capAlM = imgMods.match(/cap-(left|center|right|justify)/i);
+            var scale = scaleM ? parseInt(scaleM[1], 10) : 100;
+            var capAlign = capAlM ? capAlM[1].toLowerCase() : 'center';
             var url = imgMatch[3].trim();
             var cap = (imgMatch[4] || '').trim();
             var gIdx = currentGallery.length;
@@ -833,15 +837,19 @@
             }
             html += '<figure class="ovn-inline-fig ovn-align-' + align + '"' + sizeStyle + '>' +
                       '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(cap) + '" data-lb-idx="' + gIdx + '" loading="lazy" />' +
-                      (cap ? '<figcaption class="ovn-caption">' + escapeHtml(cap) + '</figcaption>' : '') +
+                      (cap ? '<figcaption class="ovn-caption ovn-cap-' + capAlign + '">' + escapeHtml(cap) + '</figcaption>' : '') +
                     '</figure>';
             return;
           }
 
-          var ssMatch = trimmed.match(/^\[SLIDESHOW(?:\s+(\d+)%)?:\s*([^\]]+)\]$/i);
+          var ssMatch = trimmed.match(/^\[SLIDESHOW((?:\s+(?:\d+%|cap-(?:left|center|right|justify)))*)?:\s*([^\]]+)\]$/i);
           if (ssMatch) {
             closeList();
-            var ssScale = ssMatch[1] ? parseInt(ssMatch[1], 10) : 100;
+            var ssMods = ssMatch[1] || '';
+            var ssScaleM = ssMods.match(/(\d+)%/);
+            var ssCapM = ssMods.match(/cap-(left|center|right|justify)/i);
+            var ssScale = ssScaleM ? parseInt(ssScaleM[1], 10) : 100;
+            var ssCapAlign = ssCapM ? ssCapM[1].toLowerCase() : 'left';
             var slides = ssMatch[2].split('||').map(function(part) {
               var pieces = part.split('::');
               return { url: (pieces[0] || '').trim(), caption: (pieces[1] || '').trim() };
@@ -859,7 +867,7 @@
                           '<button type="button" class="ovn-slide-nav ovn-slide-next" aria-label="Next">&#10095;</button>' +
                         '</div>' +
                         '<div class="ovn-slide-bar">' +
-                          '<span class="ovn-slide-cap">' + escapeHtml(slides[0].caption) + '</span>' +
+                          '<span class="ovn-slide-cap ovn-cap-' + ssCapAlign + '">' + escapeHtml(slides[0].caption) + '</span>' +
                           '<span class="ovn-slide-count">1 / ' + slides.length + '</span>' +
                         '</div>' +
                       '</div>';
@@ -1279,9 +1287,10 @@
       if (cfg.portrait && item.image) {
         var pIdx = currentGallery.length;
         currentGallery.push({ url: item.image, caption: item.caption || '' });
+        var pCapAl = /^(left|center|right|justify)$/i.test(item.caption_align || '') ? item.caption_align.toLowerCase() : 'center';
         portraitHtml = '<figure class="ovn-portrait-wrap">' +
             '<img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.caption || title) + '" data-lb-idx="' + pIdx + '" />' +
-            (item.caption ? '<figcaption class="ovn-caption">' + escapeHtml(item.caption) + '</figcaption>' : '') +
+            (item.caption ? '<figcaption class="ovn-caption ovn-cap-' + pCapAl + '">' + escapeHtml(item.caption) + '</figcaption>' : '') +
           '</figure>';
       }
 
