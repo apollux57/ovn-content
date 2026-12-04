@@ -1294,6 +1294,10 @@
       var signoffHtml = (cfg.signoff && item.author)
         ? '<div class="ovn-signoff">\u2014 ' + escapeHtml(item.author) + (item.location ? ', ' + escapeHtml(item.location) : '') + '</div>'
         : '';
+      var footerText = (item.footer || '').trim();
+      var footerHtml = footerText
+        ? '<div class="ovn-footer">' + footerText.split(/\r?\n/).map(function(line) { return linkify(line, false); }).join('<br>') + '</div>'
+        : '';
 
       var backLabel = isHome ? 'Back' : cfg.backArchive;
 
@@ -1312,6 +1316,7 @@
             portraitHtml +
             '<div class="ovn-body">' + bodyHtml + '</div>' +
             signoffHtml +
+            footerHtml +
           '</article>' +
         '</div>';
 
