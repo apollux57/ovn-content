@@ -609,10 +609,13 @@
     "author": "By The Ogden Valley News Staff",
     "location": "",
     "date": "12 November 2026",
+    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/stock/Vote 2026 300x400.webp",
+    "caption": "",
     "paragraphs": [
       "**2026 General Election Results**",
       "Voters fundamentally shifted the national balance of power Tuesday, 3 November 2026, as Democrats captured decisive majorities in both the U.S. Senate and House. Democrats have secured 55 Senate seats to 44 for Republicans by successfully flipping eight seats across the country. One seat remains in contention, Alaska, which continues to be too close to call. Democrats also captured 255 House seats to 168 for Republicans, with 12 races still to be called. This sweeping federal realignment contrasts directly with returns in Utah, where Republicans continue to hold steady advantages in several key congressional and local races.",
       "Republican incumbent Blake Moore has been declared the winner in the race for Utah’s 2nd Congressional District by AP. With 98% of the district’s ballots tallied by 4:03 p.m. November 10th, Moore holds 50.0% to Crosby’s 42.3%, positioning him to retain his Washington seat despite the national headwinds facing his party. The local Ogden Valley electorate echoed this broader district trend. As of 5 November, returns from seven of the area's eight published voting districts show Moore capturing 54% of the vote compared to Crosby's 39%. As with other highly localized precincts, Weber County election officials withheld results from the final district, noting that a low number of cast ballots could compromise standard voter privacy protections.",
+      "[IMAGE: center 50% | https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261112-thumb-ovc-general-election-results-202-400x302.webp]",
       "**2026 General Election Results Affecting Ogden Valley**",
       "The Associated Press declared Republican incumbent Celeste Maloy the winner in Utah’s 3rd Congressional District. With 97% of the vote tallied Maloy has 56.7% to Udell’s 35.6%. Despite her broader victory, localized returns reveal a tightly contested battle. Early results from the single published Ogden Valley voting district showed challenger Kent Udell edging Maloy 49% to 47%. Weber County election officials withheld data from the area's two remaining districts, noting that the low number of cast ballots were not published to protect voter privacy.",
       "The most competitive battles emerged in the state legislative contests. Democratic challenger Kim James has been declared by AP to be the winner, 49.8% to 46.0%, over Republican incumbent Jason Kyle in State House District 8, with 99% of ballots counted. While James won the district overall, Weber County published reports show Kyle garnered 59% of the vote in Ogden Valley to 37% for James. Further up the ballot in State Senate District 5, Democrat Christina Hernandez has been declared the winner over Republican Jill Koford 55.8% to 44.2% with 99% of the vote recorded. Ogden Valley's three districts voting on this race voted for Koford over Hernandez 50.4% to 49.6%",
@@ -621,8 +624,7 @@
       "A slate of Republican county incumbents coasted to victory unchallenged, securing terms for County Attorney Chris Allred, Clerk/Auditor Ricky Hatch, Sheriff Ryan Arbon, and Assessor Jared Preisler, alongside Weber School Board Precinct 6 member Karen Miller. Finally, voters signaled strong approval across the judiciary. State Supreme Court Justice Jill Pohlman leads her retention vote. Six Utah Court of Appeals judges—Michele Christiansen, Ryan Harris, John Luthy, David Mortensen, Amy Jo Oliver, and Gregory Orme—are all leading their retention votes. Second Judicial Court District Judges E. Blaine Rawson, Jason Nelson, and Jennifer Valencia, alongside Second Juvenile Court District Judges Jeffrey Noland, Rick Westmoreland, and Robert Neill, are similarly leading in the votes to retain them on the bench.",
       "Two former Ogden Valley natives also won their election races. Casey Snider (R), current house majority leader, defeated Kendra Penry (D) for State House District 5 while Zach Thomas, defeated Jamie Nunley for Ogden City School Board District 6.",
       "*(Note: District-level election results for Weber County reflect data accessed on the county website on November 5, 2026, which is currently unavailable online.)*"
-    ],
-    "image": "https://raw.githubusercontent.com/apollux57/ovn-content/main/images/articles/20261112-thumb-ovc-general-election-results-202-400x302.webp"
+    ]
   },
   {
     "id": "2026-11-10-creek-view-drive-to-close-for-sewer-line-work",
