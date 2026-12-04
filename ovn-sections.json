@@ -1,0 +1,27 @@
+{
+  "updatedAt": "2026-12-04",
+  "items": [
+    {
+      "title": "News",
+      "subItems": [
+        { "title": "Local News", "url": "https://www.ogdenvalleynews.com/" },
+        {
+          "title": "Government News",
+          "subItems": [
+            {
+              "title": "City",
+              "subItems": [
+                { "title": "City News", "url": "https://www.ogdenvalleynews.com/city-news.html" },
+                { "title": "City Meetings", "url": "https://www.ogdenvalleynews.com/city-meetings.html" },
+                { "title": "City Contacts", "url": "https://www.ogdenvalleynews.com/city-contacts.html" }
+              ]
+            },
+            { "title": "County", "url": "https://www.ogdenvalleynews.com/county.html" },
+            { "title": "State", "url": "https://www.ogdenvalleynews.com/state.html" }
+          ]
+        }
+      ]
+    },
+    { "title": "Calendar of Events", "url": "https://www.ogdenvalleynews.com/events.html" }
+  ]
+}
