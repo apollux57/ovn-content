@@ -1722,32 +1722,78 @@
     }
   }
 
+  function isElVisible(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+      if (window.getComputedStyle) {
+        var cs = window.getComputedStyle(cur);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      }
+      cur = cur.parentElement;
+    }
+    if (el.getBoundingClientRect) {
+      var r = el.getBoundingClientRect();
+      return (r.width > 0 || r.height > 0);
+    }
+    return true;
+  }
+
+  function findFirstVisible(selectors) {
+    for (var i = 0; i < selectors.length; i++) {
+      var list = document.querySelectorAll(selectors[i]);
+      for (var j = 0; j < list.length; j++) {
+        if (isElVisible(list[j])) return list[j];
+      }
+    }
+    return null;
+  }
+
   function findWeeblySearchMount() {
-    var explicit = document.querySelector('.ovn-global-search-mount');
+    var explicit = findFirstVisible(['.ovn-global-search-mount']);
     if (explicit) return { mode: 'replace', el: explicit, nativeEl: null };
 
-    var nativeEl = document.getElementById('wsite-search-results') ||
-                   document.getElementById('wsite-search-list') ||
-                   document.querySelector('.wsite-search-results, #wsite-search-product-results');
+    // Use [id="..."] instead of #id so responsive Weebly themes with duplicate
+    // desktop/mobile {content} blocks find the VISIBLE copy instead of a hidden first copy.
+    var nativeEl = findFirstVisible([
+      '[id="wsite-search-results"]',
+      '[id="wsite-search-list"]',
+      '.wsite-search-results',
+      '[id="wsite-search-product-results"]'
+    ]);
     if (nativeEl && nativeEl.parentNode) {
       return { mode: 'before', el: nativeEl, nativeEl: nativeEl };
     }
 
-    var hdr = document.getElementById('wsite-search-header') ||
-              document.querySelector('.wsite-search-header, #wsite-search-form-container');
+    var hdr = findFirstVisible([
+      '[id="wsite-search-header"]',
+      '.wsite-search-header',
+      '[id="wsite-search-form-container"]'
+    ]);
     if (hdr && hdr.parentNode) {
       return { mode: 'after', el: hdr, nativeEl: null };
     }
 
-    var searchContent = document.getElementById('wsite-search-content') ||
-                        document.getElementById('wsite-content') ||
-                        document.getElementById('main-wrap') ||
-                        document.getElementById('content') ||
-                        document.querySelector('.wsite-section-content, .main-wrap, .content-wrap, .container, main');
+    var searchContent = findFirstVisible([
+      '[id="wsite-search-content"]',
+      '[id="wsite-content"]',
+      '[id="main-wrap"]',
+      '[id="content"]',
+      '.wsite-section-content',
+      '.main-wrap',
+      '.content-wrap',
+      '.container',
+      'main'
+    ]);
     if (searchContent) {
       return { mode: 'prepend', el: searchContent, nativeEl: null };
     }
 
+    // Final fallback if page layout hasn't finished computing dimensions yet
+    var fallbackNative = document.querySelector('[id="wsite-search-results"], [id="wsite-search-list"], .wsite-search-results');
+    if (fallbackNative && fallbackNative.parentNode) {
+      return { mode: 'before', el: fallbackNative, nativeEl: fallbackNative };
+    }
     if (document.body) {
       return { mode: 'prepend', el: document.body, nativeEl: null };
     }
@@ -1777,9 +1823,13 @@
 
     var query = getUrlQueryParam('q') || getUrlQueryParam('query');
     if (!query) {
-      var qInput = document.getElementById('wsite-search-query') ||
-                   document.querySelector('input[name="q"], .wsite-search-input');
-      if (qInput && qInput.value) query = qInput.value.trim();
+      var qInputs = document.querySelectorAll('[id="wsite-search-query"], input[name="q"], .wsite-search-input');
+      for (var qi = 0; qi < qInputs.length; qi++) {
+        if (qInputs[qi].value && qInputs[qi].value.trim()) {
+          query = qInputs[qi].value.trim();
+          break;
+        }
+      }
     }
     if (!query) return;
 
@@ -1800,20 +1850,22 @@
 
     attachSearchContainer(mountInfo, container);
 
-    // Guard against Weebly's async search script re-rendering the page and removing our block
+    // Guard against Weebly's async search script or responsive desktop/mobile wrapper switches
     var reattachAttempts = 0;
     function ensureMounted() {
-      if (!document.body.contains(container)) {
+      if (!document.body.contains(container) || !isElVisible(container)) {
         var freshMount = findWeeblySearchMount();
-        if (freshMount) {
+        if (freshMount && freshMount.el !== container && (!mountInfo || freshMount.el !== mountInfo.el || !document.body.contains(container))) {
           mountInfo = freshMount;
           attachSearchContainer(mountInfo, container);
         }
       }
-      if (mountInfo && !mountInfo.nativeEl) {
-        var lateNative = document.getElementById('wsite-search-results') ||
-                         document.getElementById('wsite-search-list') ||
-                         document.querySelector('.wsite-search-results');
+      if (mountInfo && (!mountInfo.nativeEl || !isElVisible(mountInfo.nativeEl))) {
+        var lateNative = findFirstVisible([
+          '[id="wsite-search-results"]',
+          '[id="wsite-search-list"]',
+          '.wsite-search-results'
+        ]);
         if (lateNative) {
           mountInfo.nativeEl = lateNative;
           if (typeof allMatches !== 'undefined' && container.getAttribute('data-ovn-done') === '1') {
@@ -1822,6 +1874,7 @@
         }
       }
     }
+    window.addEventListener('resize', ensureMounted);
     var mountTimer = setInterval(function() {
       ensureMounted();
       reattachAttempts++;
