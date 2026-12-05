@@ -94,6 +94,7 @@ RESORT_WEATHER_URLS = {
 
 SNOWBASIN_REPORT_URL = "https://www.snowbasin.com/the-mountain/mountain-report/"
 POWDER_MOUNTAIN_CONDITIONS_URL = "https://powdermountain.com/conditions"
+POWDER_MOUNTAIN_API_URL = "https://powdermountain.com/api/header-conditions"
 NORDIC_VALLEY_REPORT_URL = "https://www.nordicvalley.ski/nordic-valley-weather-conditions-webcams/"
 OGDEN_NORDIC_REPORT_URL = "https://nordic-pulse.com/ski-areas/US/UT/Ogden-Nordic"
 
@@ -541,6 +542,180 @@ def get_snotel_data():
     return results
 
 
+def _normalize_fraction(val):
+    """Normalize lift/trail strings like '1 of 8' or '1 / 8' into '1/8'."""
+    if not val:
+        return None
+    s = str(val).strip()
+    m = re.search(r"(\d+)\s*(?:/|of)\s*(\d+)", s, re.IGNORECASE)
+    if m:
+        return f"{int(m.group(1))}/{int(m.group(2))}"
+    return s
+
+
+def _parse_open_count(val):
+    """Extract the leading open count integer from strings like '1/8' or '2 of 9', or None."""
+    if val is None:
+        return None
+    m = re.match(r"^\s*(\d+)", str(val))
+    return int(m.group(1)) if m else None
+
+
+def _parse_total_count(val):
+    """Extract the denominator total integer from strings like '1/8', or None."""
+    if val is None:
+        return None
+    m = re.search(r"(?:/|of)\s*(\d+)", str(val), re.IGNORECASE)
+    return int(m.group(1)) if m else None
+
+
+def _parse_snow_num(val):
+    """Extract a clean numeric snowfall string (e.g. '13' or '13.5') from API/HTML values."""
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)):
+        return str(int(val)) if float(val).is_integer() else str(round(float(val), 1))
+    m = re.search(r"\d+(?:\.\d+)?", str(val))
+    return m.group(0) if m else None
+
+
+def _is_future_date_str(date_str):
+    """Return True if a parsed opening date string (e.g. 'December 12, 2026') is in the future."""
+    if not date_str:
+        return False
+    s = re.sub(r"\s+", " ", str(date_str).strip())
+    today = datetime.now(timezone.utc).date()
+    for fmt in ("%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y"):
+        try:
+            return datetime.strptime(s, fmt).date() > today
+        except ValueError:
+            pass
+    for fmt in ("%B %d", "%b %d"):
+        try:
+            dt = datetime.strptime(s, fmt).replace(year=today.year).date()
+            return dt > today
+        except ValueError:
+            pass
+    return True
+
+
+def _extract_powder_mountain_from_json(data):
+    """Extract snow totals, lift/trail counts, and open status from Powder Mountain JSON data."""
+    if not isinstance(data, (dict, list)):
+        return {}
+
+    lifts_open = None
+    runs_open = None
+    explicit_status = None
+
+    # 1. Look for scalar lift fraction or separate open/total counts
+    raw_lifts = _find_first_key(data, {
+        "lifts_open", "liftsopen", "open_lifts", "openlifts", "lifts_open_count", "openliftcount",
+    })
+    raw_lifts_total = _find_first_key(data, {
+        "lifts_total", "liftstotal", "total_lifts", "totallifts", "lift_count", "liftcount",
+    })
+    if raw_lifts is not None:
+        s = str(raw_lifts).strip()
+        if re.search(r"\d+\s*(?:/|of)\s*\d+", s, re.IGNORECASE):
+            lifts_open = _normalize_fraction(s)
+        elif re.match(r"^\d+$", s):
+            if raw_lifts_total is not None and re.match(r"^\d+$", str(raw_lifts_total).strip()):
+                lifts_open = f"{int(s)}/{int(str(raw_lifts_total).strip())}"
+            else:
+                lifts_open = s
+
+    # 2. Look for lift arrays (e.g. lifts: [{name: ..., status: "open"}, ...])
+    def find_status_list(obj, list_keys):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k.lower() in list_keys and isinstance(v, list) and v and isinstance(v[0], dict):
+                    return v
+                found = find_status_list(v, list_keys)
+                if found is not None:
+                    return found
+        elif isinstance(obj, list):
+            for item in obj:
+                found = find_status_list(item, list_keys)
+                if found is not None:
+                    return found
+        return None
+
+    if not lifts_open:
+        lift_objs = find_status_list(data, {"lifts", "chairlifts", "lift_statuses", "liftstatuses"})
+        if lift_objs:
+            open_n = 0
+            valid_n = 0
+            for lf in lift_objs:
+                st = lf.get("status") or lf.get("state") or lf.get("liftStatus") or lf.get("isOpen")
+                if st is None:
+                    continue
+                valid_n += 1
+                if st is True or str(st).strip().lower() in ("open", "operating", "on hold", "scheduled"):
+                    if str(st).strip().lower() in ("open", "operating") or st is True:
+                        open_n += 1
+            if valid_n > 0:
+                lifts_open = f"{open_n}/{valid_n}"
+
+    # 3. Trails / runs open
+    raw_runs = _find_first_key(data, {
+        "runs_open", "runsopen", "open_runs", "openruns",
+        "trails_open", "trailsopen", "open_trails", "opentrails",
+    })
+    raw_runs_total = _find_first_key(data, {
+        "runs_total", "runstotal", "total_runs", "totalruns",
+        "trails_total", "trailstotal", "total_trails", "totaltrails",
+    })
+    if raw_runs is not None:
+        s = str(raw_runs).strip()
+        if re.search(r"\d+\s*(?:/|of)\s*\d+", s, re.IGNORECASE):
+            runs_open = _normalize_fraction(s)
+        elif re.match(r"^\d+$", s):
+            if raw_runs_total is not None and re.match(r"^\d+$", str(raw_runs_total).strip()):
+                runs_open = f"{int(s)}/{int(str(raw_runs_total).strip())}"
+            else:
+                runs_open = s
+
+    # 4. Snowfall metrics
+    snow_24h = _parse_snow_num(_find_first_key(data, {
+        "snow_24h", "snow24h", "snow_24", "snow24", "snow24hr", "snow_24hr",
+        "snowfall_24h", "snowfall24h", "snowfall24", "past_24", "past24",
+        "last24", "last_24", "new_snow", "newsnow", "snow_overnight", "overnight_snow",
+    }))
+    base_depth = _parse_snow_num(_find_first_key(data, {
+        "base_depth", "basedepth", "base", "snow_base", "snowbase", "base_snow", "basesnow",
+    }))
+    season_total = _parse_snow_num(_find_first_key(data, {
+        "season_total", "seasontotal", "season", "snow_season", "snowseason",
+        "ytd", "year_to_date", "yeartodate", "season_snowfall", "seasonsnowfall",
+    }))
+
+    # 5. Explicit resort open/closed flag or status string
+    raw_is_open = _find_first_key(data, {"is_open", "isopen", "resort_open", "resortopen", "mountain_open", "mountainopen"})
+    if isinstance(raw_is_open, bool):
+        explicit_status = "Open" if raw_is_open else "Closed"
+    else:
+        raw_status = _find_first_key(data, {
+            "resort_status", "resortstatus", "mountain_status", "mountainstatus",
+            "operating_status", "operatingstatus", "operations_status", "operationsstatus",
+        })
+        if raw_status is not None:
+            low = str(raw_status).strip().lower()
+            if low in ("open", "operating", "open daily", "now open") or low.startswith("open"):
+                explicit_status = "Open"
+            elif low in ("closed", "closed for the season") or low.startswith("closed"):
+                explicit_status = "Closed"
+
+    return {
+        "status": explicit_status,
+        "snow_24h": snow_24h,
+        "base_depth": base_depth,
+        "season_total": season_total,
+        "lifts_open": lifts_open,
+        "runs_open": runs_open,
+    }
+
+
 def fetch_snowbasin_direct_report():
     """Scrape live lifts, trails, and snow totals directly from Snowbasin's Mountain Report."""
     headers = {
@@ -587,10 +762,10 @@ def fetch_snowbasin_direct_report():
     if not any([lifts, base_depth, season_total]):
         return None
 
-    status = "Closed"
+    status = None
     if lifts:
-        open_count = int(lifts.split("/")[0].strip())
-        status = "Open" if open_count > 0 else "Closed"
+        open_count = _parse_open_count(lifts)
+        status = "Open" if (open_count and open_count > 0) else "Closed"
 
     return {
         "status": status,
@@ -598,15 +773,15 @@ def fetch_snowbasin_direct_report():
         "snow_24h": snow_24h,
         "base_depth": base_depth,
         "season_total": season_total,
-        "lifts_open": lifts.replace(" ", "") if lifts else None,
-        "runs_open": runs.replace(" ", "") if runs else None,
+        "lifts_open": _normalize_fraction(lifts),
+        "runs_open": _normalize_fraction(runs),
         "source_url": SNOWBASIN_REPORT_URL,
     }
 
 
 def fetch_powder_mountain_direct_report():
-    """Scrape snow totals, lifts, and opening date directly from powdermountain.com/conditions."""
-    headers = {
+    """Fetch snow totals, lifts, and open status from Powder Mountain's API and conditions page."""
+    browser_headers = {
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -614,17 +789,45 @@ def fetch_powder_mountain_direct_report():
         ),
         "Accept-Language": "en-US,en;q=0.9",
     }
+
+    api_parsed = {}
     try:
-        resp = SESSION.get(POWDER_MOUNTAIN_CONDITIONS_URL, headers=headers, timeout=20)
+        api_resp = SESSION.get(
+            POWDER_MOUNTAIN_API_URL,
+            params={"nocache": int(time.time())},
+            headers={**browser_headers, "Accept": "application/json, text/plain, */*"},
+            timeout=20,
+        )
+        if api_resp.ok:
+            api_parsed = _extract_powder_mountain_from_json(api_resp.json())
+    except Exception as e:
+        print(f"Powder Mountain API conditions error: {e}")
+
+    html_raw = ""
+    next_parsed = {}
+    try:
+        resp = SESSION.get(POWDER_MOUNTAIN_CONDITIONS_URL, headers=browser_headers, timeout=20)
         resp.raise_for_status()
+        html_raw = resp.text
+
+        # Check embedded Next.js / JSON state before stripping <script> tags
+        next_m = re.search(
+            r'<script[^>]+id="__NEXT_DATA__"[^>]*>(.*?)</script>',
+            html_raw,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        if next_m:
+            try:
+                next_parsed = _extract_powder_mountain_from_json(json.loads(next_m.group(1)))
+            except Exception:
+                pass
     except Exception as e:
         print(f"Powder Mountain direct report error: {e}")
-        return None
 
     cleaned = re.sub(
         r"<(script|style|noscript)\b[^>]*>.*?</\1>",
         " ",
-        resp.text,
+        html_raw,
         flags=re.IGNORECASE | re.DOTALL,
     )
     text = html.unescape(re.sub(r"<[^>]+>", " ", cleaned))
@@ -634,37 +837,66 @@ def fetch_powder_mountain_direct_report():
         m = re.search(pattern, text, re.IGNORECASE)
         return m.group(1).strip() if m else None
 
-    lifts = (
-        grab(r"Lifts\s*Open[\s:\-]*(\d+\s*/\s*\d+)")
-        or grab(r"(\d+\s*/\s*\d+)\s*Lifts\s*Open")
+    lifts_html = (
+        grab(r"Lifts?\s*Open[\s:\-]*(\d+\s*(?:/|of)\s*[1-9]\d*)")
+        or grab(r"(\d+\s*(?:/|of)\s*[1-9]\d*)\s*Lifts?(?:\s*Open)?")
+        or grab(r"Open\s*Lifts?[\s:\-]*(\d+\s*(?:/|of)\s*[1-9]\d*)")
     )
-    runs = (
-        grab(r"Trails\s*Open[\s:\-]*(\d+\s*/\s*\d+)")
-        or grab(r"(\d+\s*/\s*\d+)\s*Trails\s*Open")
+    runs_html = (
+        grab(r"(?:Trails?|Runs?)\s*Open[\s:\-]*(\d+\s*(?:/|of)\s*[1-9]\d*)")
+        or grab(r"(\d+\s*(?:/|of)\s*[1-9]\d*)\s*(?:Trails?|Runs?)(?:\s*Open)?")
     )
-    snow_24h = (
-        grab(r"24\s*HR\s*Snowfall[\s:\-]*(\d+)\s*[\"”']?")
-        or grab(r"24\s*hours?\s*Snowfall[\s:\-]*(\d+)\s*[\"”']?")
+    snow_24h_html = (
+        grab(r"24\s*(?:HR|Hour)s?\s*(?:Snowfall|Snow)?[\s:\-]*(\d+)\s*[\"”']?")
         or grab(r"Past\s*24\s*HR[\s:\-]*(\d+)\s*[\"”']?")
+        or grab(r"(\d+)\s*[\"”']\s*24\s*(?:HR|Hour)s?")
     )
-    base_depth = grab(r"Base\s*Depth[\s:\-]*(\d+)\s*[\"”']?")
-    season_total = grab(
-        r"(?:Current\s*Season|Season\s*Total|Year\s*to\s*Date)[\s:\-]*(\d+)\s*[\"”']?"
+    base_depth_html = (
+        grab(r"Base\s*Depth[\s:\-]*(\d+)\s*[\"”']?")
+        or grab(r"(\d+)\s*[\"”']\s*Base\s*Depth")
+    )
+    season_total_html = (
+        grab(r"(?:Current\s*Season|Season\s*Total|Year\s*to\s*Date)[\s:\-]*(\d+)\s*[\"”']?")
+        or grab(r"(\d+)\s*[\"”']\s*(?:Season\s*Total|Current\s*Season)")
     )
     projected_opening = (
         grab(r"(?:opens\s+to\s+everyone\s+for\s+the\s+season\s+on|opening\s+day\s*(?:is|:)?)\s*([A-Za-z]+\s+\d{1,2}(?:,\s*\d{4})?)")
         or grab(r"On\s+([A-Za-z]+\s+\d{1,2},\s*\d{4}),\s*Powder\s+Mountain\s+opens")
     )
+    if projected_opening and not _is_future_date_str(projected_opening):
+        projected_opening = None
 
-    if not any([lifts, base_depth, season_total, projected_opening]):
+    lifts = _normalize_fraction(api_parsed.get("lifts_open") or next_parsed.get("lifts_open") or lifts_html)
+    runs = _normalize_fraction(api_parsed.get("runs_open") or next_parsed.get("runs_open") or runs_html)
+    snow_24h = api_parsed.get("snow_24h") or next_parsed.get("snow_24h") or snow_24h_html
+    base_depth = api_parsed.get("base_depth") or next_parsed.get("base_depth") or base_depth_html
+    season_total = api_parsed.get("season_total") or next_parsed.get("season_total") or season_total_html
+
+    if not any([lifts, runs, snow_24h, base_depth, season_total, projected_opening, api_parsed.get("status"), next_parsed.get("status")]):
         return None
 
-    status = "Closed"
-    if lifts:
-        open_count = int(lifts.split("/")[0].strip())
-        status = "Open" if open_count > 0 else "Closed"
-    elif re.search(r"\b(now\s+open|open\s+daily)\b", text, re.IGNORECASE):
+    lift_open_n = _parse_open_count(lifts)
+    lift_total_n = _parse_total_count(lifts)
+    run_open_n = _parse_open_count(runs)
+
+    # Only mark "Closed" when we have a positive closed signal (e.g. 0/N lifts or explicit closed flag).
+    # Leaving status=None when indeterminate allows Ski Utah's live Open status to be preserved on merge.
+    status = None
+    if (lift_open_n is not None and lift_open_n > 0) or (run_open_n is not None and run_open_n > 0):
         status = "Open"
+    elif api_parsed.get("status") == "Open" or next_parsed.get("status") == "Open":
+        status = "Open"
+    elif re.search(r"\b(now\s+open|open\s+daily|open\s+for\s+the\s+season|lifts\s+are\s+open)\b", text, re.IGNORECASE):
+        status = "Open"
+    elif lift_open_n == 0 and lift_total_n and lift_total_n > 0:
+        status = "Closed"
+    elif api_parsed.get("status") == "Closed" or next_parsed.get("status") == "Closed":
+        status = "Closed"
+    elif re.search(r"\b(currently\s+closed|closed\s+for\s+the\s+season)\b", text, re.IGNORECASE):
+        status = "Closed"
+
+    if status == "Open":
+        projected_opening = None
 
     return {
         "status": status,
@@ -672,8 +904,8 @@ def fetch_powder_mountain_direct_report():
         "snow_24h": snow_24h,
         "base_depth": base_depth,
         "season_total": season_total,
-        "lifts_open": lifts.replace(" ", "") if lifts else None,
-        "runs_open": runs.replace(" ", "") if runs else None,
+        "lifts_open": lifts,
+        "runs_open": runs,
         "source_url": POWDER_MOUNTAIN_CONDITIONS_URL,
     }
 
@@ -742,8 +974,13 @@ def fetch_nordic_valley_direct_report():
         status = "Closed"
     elif open_count > 0:
         status = "Open"
-    else:
+    elif lifts_raw:
         status = "Closed"
+    else:
+        status = None
+
+    if status == "Open":
+        projected_opening = None
 
     return {
         "status": status,
@@ -813,6 +1050,53 @@ def fetch_ogden_nordic_direct_report():
     }
 
 
+def _merge_resort_report(base, direct):
+    """Merge a direct resort scrape onto Ski Utah's report without clobbering valid Open/lift data."""
+    if not direct:
+        return base
+    if not base or base.get("error"):
+        merged = dict(direct)
+        if not merged.get("status"):
+            open_n = _parse_open_count(merged.get("lifts_open")) or _parse_open_count(merged.get("runs_open")) or 0
+            merged["status"] = "Open" if open_n > 0 else "Closed"
+        if merged.get("status") == "Open":
+            merged["projected_opening"] = None
+        return merged
+
+    merged = dict(base)
+    for field in ("snow_24h", "base_depth", "season_total", "lifts_open", "runs_open", "source_url"):
+        val = direct.get(field)
+        if val not in (None, "", "--"):
+            merged[field] = val
+
+    direct_status = direct.get("status")
+    base_status = base.get("status")
+    merged_lift_open = _parse_open_count(merged.get("lifts_open"))
+    merged_run_open = _parse_open_count(merged.get("runs_open"))
+    direct_lift_open = _parse_open_count(direct.get("lifts_open"))
+    direct_lift_total = _parse_total_count(direct.get("lifts_open"))
+
+    if direct_status == "Open" or (merged_lift_open is not None and merged_lift_open > 0) or (merged_run_open is not None and merged_run_open > 0):
+        merged["status"] = "Open"
+    elif direct_status == "Closed" and (direct_lift_open == 0 and direct_lift_total and direct_lift_total > 0):
+        # Direct report explicitly confirmed 0/N lifts open
+        merged["status"] = "Closed"
+    elif base_status == "Open":
+        # Preserve Ski Utah's Open status if direct scrape had no lift/status data
+        merged["status"] = "Open"
+    elif direct_status:
+        merged["status"] = direct_status
+    else:
+        merged["status"] = base_status or "Closed"
+
+    if merged["status"] == "Open":
+        merged["projected_opening"] = None
+    elif direct.get("projected_opening"):
+        merged["projected_opening"] = direct["projected_opening"]
+
+    return merged
+
+
 def get_resort_snow_reports():
     """Fetch snow stats, open/closed status, and projected opening dates from Ski Utah, then apply direct & manual overrides."""
     reports = {}
@@ -824,36 +1108,59 @@ def get_resort_snow_reports():
         try:
             resp = SESSION.get(report_url, headers=headers, timeout=20)
             resp.raise_for_status()
-            text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", resp.text))
+            cleaned_su = re.sub(
+                r"<(script|style|noscript)\b[^>]*>.*?</\1>",
+                " ",
+                resp.text,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            text = html.unescape(re.sub(r"<[^>]+>", " ", cleaned_su))
+            text = re.sub(r"\s+", " ", text).strip()
 
             def grab(pattern, src=text):
                 m = re.search(pattern, src, re.IGNORECASE)
                 return m.group(1).strip() if m else None
 
-            lifts = (
-                grab(r"(\d+\s*/\s*\d+)\s+lifts\s*open")
-                or grab(r"lifts\s*open\s*[:\-]?\s*(\d+\s*/\s*\d+)")
-                or grab(r"(\d+\s*of\s*\d+)\s+lifts")
+            lifts = _normalize_fraction(
+                grab(r"(\d+\s*/\s*[1-9]\d*)\s+lifts?\s*open")
+                or grab(r"lifts?\s*open\s*[:\-]?\s*(\d+\s*/\s*[1-9]\d*)")
+                or grab(r"(\d+\s*of\s*[1-9]\d*)\s+lifts?")
+            )
+            runs = _normalize_fraction(
+                grab(r"(\d+\s*/\s*[1-9]\d*)\s+(?:runs?|trails?)(?:\s*open)?")
+                or grab(r"(?:runs?|trails?)\s*open\s*[:\-]?\s*(\d+\s*/\s*[1-9]\d*)")
             )
 
             projected_opening = None
             try:
                 info_resp = SESSION.get(info_url, headers=headers, timeout=15)
                 if info_resp.ok:
-                    info_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", info_resp.text))
+                    cleaned_info = re.sub(
+                        r"<(script|style|noscript)\b[^>]*>.*?</\1>",
+                        " ",
+                        info_resp.text,
+                        flags=re.IGNORECASE | re.DOTALL,
+                    )
+                    info_text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", cleaned_info)))
                     projected_opening = (
                         grab(r"Winter\s+open\s+([A-Za-z]+\s+\d{1,2},\s*\d{4})", info_text)
                         or grab(r"Anticipated\s+Winter\s+Opening\s+Date\s*:\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})", info_text)
                     )
+                    if projected_opening and not _is_future_date_str(projected_opening):
+                        projected_opening = None
             except Exception:
                 pass
 
+            lift_open_n = _parse_open_count(lifts)
+            run_open_n = _parse_open_count(runs)
             status = "Closed"
-            if lifts:
-                first_num = int(re.split(r"[/a-zA-Z]+", lifts)[0].strip())
-                status = "Open" if first_num > 0 else "Closed"
+            if (lift_open_n is not None and lift_open_n > 0) or (run_open_n is not None and run_open_n > 0):
+                status = "Open"
             elif re.search(r"\b(resort\s+is\s+open|open\s+daily|now\s+open)\b", text, re.IGNORECASE):
                 status = "Open"
+
+            if status == "Open":
+                projected_opening = None
 
             reports[key] = {
                 "status": status,
@@ -862,7 +1169,7 @@ def get_resort_snow_reports():
                 "base_depth": grab(r"base depth\s+(\d+)\s*[\"”']?"),
                 "season_total": grab(r"year to date\s+(\d+)\s*[\"”']?"),
                 "lifts_open": lifts,
-                "runs_open": grab(r"(\d+\s*/\s*\d+)\s+runs"),
+                "runs_open": runs,
                 "source_url": report_url,
             }
         except Exception as e:
@@ -871,15 +1178,15 @@ def get_resort_snow_reports():
 
     sb_direct = fetch_snowbasin_direct_report()
     if sb_direct:
-        reports["snowbasin"] = sb_direct
+        reports["snowbasin"] = _merge_resort_report(reports.get("snowbasin"), sb_direct)
 
     pm_direct = fetch_powder_mountain_direct_report()
     if pm_direct:
-        reports["powder_mountain"] = pm_direct
+        reports["powder_mountain"] = _merge_resort_report(reports.get("powder_mountain"), pm_direct)
 
     nv_direct = fetch_nordic_valley_direct_report()
     if nv_direct:
-        reports["nordic_valley"] = nv_direct
+        reports["nordic_valley"] = _merge_resort_report(reports.get("nordic_valley"), nv_direct)
 
     on_direct = fetch_ogden_nordic_direct_report()
     if on_direct:
@@ -901,7 +1208,14 @@ def get_resort_snow_reports():
                 base[field] = val
         if overrides.get("status") == "Closed" and overrides.get("lifts_open") is None:
             base["lifts_open"] = None
+        if base.get("status") == "Open":
+            base["projected_opening"] = None
         reports[key] = base
+        print(
+            f"Snow report [{key}]: status={base.get('status')}, "
+            f"lifts={base.get('lifts_open')}, 24h={base.get('snow_24h')}, "
+            f"base={base.get('base_depth')}, season={base.get('season_total')}"
+        )
 
     return reports
 
