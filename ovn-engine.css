@@ -3,6 +3,20 @@
    Host via GitHub Pages: https://apollux57.github.io/ovn-content/ovn-engine.css
    ========================================================================== */
 
+/* Weebly Editor Placeholders — hidden immediately on live site before first paint */
+.ovn-editor-placeholder {
+  display: none !important;
+}
+.ovn-feed:empty::before {
+  display: none !important;
+  content: none !important;
+}
+#icontent .ovn-editor-placeholder,
+.wsite-editor .ovn-editor-placeholder,
+.element-box .ovn-editor-placeholder {
+  display: block !important;
+}
+
 .ovn-feed {
   max-width: 1280px;
   margin: 0 auto;
