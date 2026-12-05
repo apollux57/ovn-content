@@ -618,6 +618,115 @@
   line-height: 1.3 !important;
 }
 
+
+/* Unified Global Site Search (/apps/search) */
+.ovn-feed.ovn-global-search {
+  margin: 0 auto 24px auto;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #111;
+  text-align: left;
+}
+.ovn-feed.ovn-global-search .ovn-gs-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 0 8px 0;
+  margin: 0 0 10px 0;
+  border-bottom: 2px solid #000;
+}
+.ovn-feed.ovn-global-search .ovn-gs-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 20px !important;
+  font-weight: 700;
+  color: #111;
+  line-height: 1.2 !important;
+}
+.ovn-feed.ovn-global-search .ovn-gs-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+}
+.ovn-feed.ovn-global-search .ovn-gs-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px 0;
+}
+.ovn-feed.ovn-global-search .ovn-gs-pill {
+  padding: 4px 11px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: #f2f2f0;
+  color: #222;
+  border: 1px solid #ccc;
+  border-radius: 16px;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.ovn-feed.ovn-global-search .ovn-gs-pill:hover {
+  background: #e4e4e0;
+}
+.ovn-feed.ovn-global-search .ovn-gs-pill.active {
+  background: #111;
+  color: #fff;
+  border-color: #111;
+}
+.ovn-feed.ovn-global-search .ovn-gs-sec-badge {
+  display: inline-block;
+  margin-bottom: 3px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  background: #eee;
+  color: #222;
+  border: 1px solid #d0d0d0;
+  border-radius: 3px;
+}
+.ovn-feed.ovn-global-search mark.ovn-hl {
+  background: #fff1a8;
+  color: #111;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.ovn-feed.ovn-global-search .ovn-event-link-btn {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 8px 15px;
+  background: #111;
+  color: #fff !important;
+  text-decoration: none !important;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ovn-feed.ovn-global-search .ovn-event-link-btn:hover {
+  background: #333;
+}
+.ovn-weebly-pages-hdr {
+  font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px !important;
+  font-weight: 700;
+  color: #111;
+  margin: 16px 0 8px 0 !important;
+  padding: 0 0 6px 0 !important;
+  border-bottom: 1px solid #ccc;
+  text-align: left;
+}
+.ovn-weebly-empty-note {
+  font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13.5px;
+  font-style: italic;
+  color: #666;
+  margin: 6px 0 18px 0;
+  text-align: left;
+}
+
 /* Mobile Responsive */
 @media (max-width: 600px) {
   .ovn-feed .ovn-card { flex-direction: column; gap: 8px; }
