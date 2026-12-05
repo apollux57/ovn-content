@@ -1,5 +1,6 @@
 /* ==========================================================================
-   ovn-engine.js — Unified Ogden Valley News Feed, Reader, Flipbook & Events
+   ovn-engine.js — Unified Ogden Valley News Feed, Reader, Flipbook, Events
+                   & Unified Site-Wide Search (/apps/search)
    Host via GitHub Pages: https://apollux57.github.io/ovn-content/ovn-engine.js
    ========================================================================== */
 (function() {
@@ -10,11 +11,17 @@
   var EMAILJS_SERVICE_ID = 'service_mig1p94';
   var EMAILJS_TEMPLATE_ID = 'template_97wixfi';
   var DEFAULT_PAGE_SIZE = 10;
+  var GLOBAL_SEARCH_PAGE_SIZE = 15;
   var EVENTS_SCROLL_OFFSET = 190;
+  var SEARCH_CACHE_KEY = 'ovn_global_search_cache_v1';
+  var SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+  var GLOBAL_HASH_PREFIX = 'ovn:';
 
   var SECTIONS = {
     articles: {
       file: 'ovn-articles.json',
+      displayName: 'Newspaper Articles',
+      group: 'Articles',
       hashPrefix: 'article:',
       defaultHomeMax: 5,
       legacyMaxVar: 'OVN_ARTICLES_MAX_ITEMS',
@@ -37,6 +44,8 @@
     },
     featured: {
       file: 'ovn-featured.json',
+      displayName: 'Featured Articles',
+      group: 'Articles',
       hashPrefix: 'featured:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_FEATURED_MAX_ITEMS',
@@ -58,6 +67,8 @@
     },
     council: {
       file: 'ovn-councilcorner.json',
+      displayName: 'Council Corner',
+      group: 'City',
       hashPrefix: 'council:',
       defaultHomeMax: 1,
       legacyMaxVar: 'OVN_COUNCIL_MAX_ITEMS',
@@ -79,6 +90,8 @@
     },
     mayor: {
       file: 'ovn-mayorsmessage.json',
+      displayName: "Mayor's Message",
+      group: 'City',
       hashPrefix: 'mayor:',
       defaultHomeMax: 1,
       legacyMaxVar: 'OVN_MAYOR_MAX_ITEMS',
@@ -100,6 +113,8 @@
     },
     hmayor: {
       file: 'ovn-huntsvillemayor.json',
+      displayName: "Huntsville Mayor's Message",
+      group: 'City',
       hashPrefix: 'hmayor:',
       defaultHomeMax: 1,
       legacyMaxVar: 'OVN_HMAYOR_MAX_ITEMS',
@@ -121,6 +136,8 @@
     },
     ovcgen: {
       file: 'ovn-ovcgeneral.json',
+      displayName: 'Ogden Valley City',
+      group: 'City',
       hashPrefix: 'ovcgen:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_OVCGEN_MAX_ITEMS',
@@ -142,6 +159,8 @@
     },
     county: {
       file: 'ovn-county.json',
+      displayName: 'County News',
+      group: 'County',
       hashPrefix: 'county:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_COUNTY_MAX_ITEMS',
@@ -163,6 +182,8 @@
     },
     state: {
       file: 'ovn-state.json',
+      displayName: 'State News',
+      group: 'State',
       hashPrefix: 'state:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_STATE_MAX_ITEMS',
@@ -184,6 +205,8 @@
     },
     nation: {
       file: 'ovn-nation.json',
+      displayName: 'National News',
+      group: 'Nation',
       hashPrefix: 'nation:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_NATION_MAX_ITEMS',
@@ -205,6 +228,8 @@
     },
     letters: {
       file: 'ovn-letters.json',
+      displayName: 'Letters to the Editor',
+      group: 'Opinion',
       hashPrefix: 'letter:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_LETTERS_MAX_ITEMS',
@@ -226,6 +251,8 @@
     },
     commentaries: {
       file: 'ovn-commentaries.json',
+      displayName: 'Guest Commentaries',
+      group: 'Opinion',
       hashPrefix: 'commentary:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_COMMENTARIES_MAX_ITEMS',
@@ -247,6 +274,8 @@
     },
     editorials: {
       file: 'ovn-editorials.json',
+      displayName: 'Editorials',
+      group: 'Opinion',
       hashPrefix: 'editorial:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_EDITORIALS_MAX_ITEMS',
@@ -268,6 +297,8 @@
     },
     history: {
       file: 'ovn-history.json',
+      displayName: 'Historical Articles',
+      group: 'History',
       hashPrefix: 'history:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_HISTORY_MAX_ITEMS',
@@ -289,6 +320,8 @@
     },
     obituaries: {
       file: 'ovn-obituaries.json',
+      displayName: 'Obituaries',
+      group: 'Obituaries',
       hashPrefix: 'obit:',
       defaultHomeMax: 3,
       legacyMaxVar: 'OVN_OBITS_MAX_ITEMS',
@@ -310,6 +343,8 @@
     },
     events: {
       file: 'ovn-events.json',
+      displayName: 'Calendar of Events',
+      group: 'Events',
       kind: 'events',
       defaultHomeMax: 5,
       legacyMaxVar: 'OVN_EVENTS_MAX_ITEMS',
@@ -318,14 +353,18 @@
       emptyHome: 'No upcoming events at this time.',
       errorArchive: 'No events available right now.',
       errorHome: 'No upcoming events available right now.',
-      searchPlaceholder: 'Search events by date, location, or keyword...'
+      searchPlaceholder: 'Search events by date, location, or keyword...',
+      emailSubjectPrefix: 'Event: ',
+      emailIntro: 'shared a community event with you from The Ogden Valley News:'
     }
   };
 
-  var ALL_PREFIXES = [];
+  var ALL_PREFIXES = [GLOBAL_HASH_PREFIX];
   Object.keys(SECTIONS).forEach(function(k) {
     if (SECTIONS[k].hashPrefix) ALL_PREFIXES.push(SECTIONS[k].hashPrefix);
   });
+
+  var memSearchCache = null;
 
   /* ---------- Shared Utilities ---------- */
   function escapeHtml(str) {
@@ -336,6 +375,10 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;');
+  }
+
+  function escapeRegex(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
   function linkify(str, includeBareDomains) {
@@ -478,12 +521,79 @@
     };
   }
 
+  function renderEventText(str) {
+    if (!str) return '';
+    var lines = String(str).split(/\r?\n/);
+    var html = '';
+    var lw = createListWriter();
+    var tableBuf = [];
+    var needBreakBeforeText = false;
+
+    function closeList() {
+      var closed = lw.closeAll();
+      if (closed) { html += closed; needBreakBeforeText = false; }
+    }
+    function flushTable() {
+      if (tableBuf.length) {
+        html += renderTable(tableBuf, true);
+        tableBuf = [];
+        needBreakBeforeText = false;
+      }
+    }
+
+    lines.forEach(function(line) {
+      var trimmed = line.trim();
+      if (!trimmed) { flushTable(); closeList(); return; }
+      if (trimmed.charAt(0) === '|' && trimmed.charAt(trimmed.length - 1) === '|' && trimmed.indexOf('|', 1) !== -1) {
+        closeList();
+        tableBuf.push(trimmed);
+        return;
+      }
+      flushTable();
+
+      if (/^(?: {2,}|\t+)[-*•]\s+/.test(line)) {
+        html += lw.addItem('ul', 2, linkify(trimmed.replace(/^[-*•]\s+/, ''), true));
+      } else if (/^[-*•]\s+/.test(trimmed)) {
+        html += lw.addItem('ul', 1, linkify(trimmed.replace(/^[-*•]\s+/, ''), true));
+      } else if (isSubOrderedLine(line)) {
+        html += lw.addItem('ol', 2, linkify(stripOrderedMarker(trimmed), true));
+      } else if (isTopOrderedLine(trimmed)) {
+        html += lw.addItem('ol', 1, linkify(stripOrderedMarker(trimmed), true));
+      } else {
+        closeList();
+        if (needBreakBeforeText) html += '<br>';
+        html += linkify(trimmed, true);
+        needBreakBeforeText = true;
+      }
+    });
+    closeList();
+    flushTable();
+    return html;
+  }
+
   function getTodayIso() {
     var d = new Date();
     var y = d.getFullYear();
     var m = String(d.getMonth() + 1).padStart(2, '0');
     var day = String(d.getDate()).padStart(2, '0');
     return y + '-' + m + '-' + day;
+  }
+
+  function stripMarkdownToPlain(paragraphs) {
+    if (!paragraphs || !paragraphs.length) return '';
+    return paragraphs.map(function(b) {
+      var s = String(b || '').trim();
+      if (/^\|.*\|$/.test(s.split(/\r?\n/)[0] || '')) {
+        return s.split(/\r?\n/).filter(function(ln) { return !isTableSep(ln); }).join(' ').replace(/\|/g, ' ');
+      }
+      return s;
+    }).join(' ')
+      .replace(/\[(IMAGE|SLIDESHOW)[^\]]*\]/gi, '')
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1')
+      .replace(/(^|\s)[-*•]\s+/g, ' ')
+      .replace(/\*\*|\*|__/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   function getExcerpt(paragraphs) {
@@ -502,6 +612,33 @@
     return text.length > 200 ? text.substring(0, 200).trim() + '...' : text;
   }
 
+  function getItemTitle(cfg, item) {
+    if (cfg.kind === 'events') return item._evTitle || item.date_label || item.label || 'Community Event';
+    return cfg.isObituary ? (item.name || '') : (item.title || '');
+  }
+
+  function formatItemMeta(cfg, item) {
+    var parts = [];
+    if (cfg.kind === 'events') {
+      if (item._evSubLabel) parts.push(item._evSubLabel);
+      if (item.date_label) parts.push(item.date_label);
+      else if (item.label) parts.push(item.label);
+      return parts.join(' \u2022 ');
+    }
+    if (cfg.isObituary) {
+      if (item.location) parts.push(item.location);
+      if (item.date) parts.push('Published ' + item.date);
+    } else {
+      if (item.author) parts.push(item.location ? item.author + ' (' + item.location + ')' : item.author);
+      else if (item.location) parts.push(item.location);
+      if (item.date) parts.push(item.date);
+      if (cfg.flipbook && item.flipbook_pages && item.flipbook_pages.length) {
+        parts.push(item.flipbook_pages.length + ' pages');
+      }
+    }
+    return parts.join(' \u2022 ');
+  }
+
   function hasAnyKnownPrefix(hash) {
     for (var i = 0; i < ALL_PREFIXES.length; i++) {
       if (hash.indexOf(ALL_PREFIXES[i]) === 0) return true;
@@ -509,246 +646,11 @@
     return false;
   }
 
-  /* ---------- Events Feed Mount ---------- */
-  function mountEvents(container, cfg, mode, maxItems) {
-    var isHome = (mode === 'home');
-    container.classList.add('ovn-kind-events');
-    container.classList.add(isHome ? 'ovn-mode-home' : 'ovn-mode-archive');
-    container.innerHTML = '<div class="ovn-status">' + escapeHtml(isHome ? cfg.loadingHome : cfg.loadingArchive) + '</div>';
-
-    var jsonUrl = REPO_BASE + cfg.file + '?v=' + new Date().getTime();
-    var staticEvents = [];
-    var flexEvents = [];
-    var currentQuery = '';
-
-    function scrollToEl(el) {
-      if (!el) return;
-      var y = el.getBoundingClientRect().top + window.pageYOffset - EVENTS_SCROLL_OFFSET;
-      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-    }
-
-    function renderEventText(str) {
-      if (!str) return '';
-      var lines = String(str).split(/\r?\n/);
-      var html = '';
-      var lw = createListWriter();
-      var tableBuf = [];
-      var needBreakBeforeText = false;
-
-      function closeList() {
-        var closed = lw.closeAll();
-        if (closed) { html += closed; needBreakBeforeText = false; }
-      }
-      function flushTable() {
-        if (tableBuf.length) {
-          html += renderTable(tableBuf, true);
-          tableBuf = [];
-          needBreakBeforeText = false;
-        }
-      }
-
-      lines.forEach(function(line) {
-        var trimmed = line.trim();
-        if (!trimmed) { flushTable(); closeList(); return; }
-        if (trimmed.charAt(0) === '|' && trimmed.charAt(trimmed.length - 1) === '|' && trimmed.indexOf('|', 1) !== -1) {
-          closeList();
-          tableBuf.push(trimmed);
-          return;
-        }
-        flushTable();
-
-        if (/^(?: {2,}|\t+)[-*•]\s+/.test(line)) {
-          html += lw.addItem('ul', 2, linkify(trimmed.replace(/^[-*•]\s+/, ''), true));
-        } else if (/^[-*•]\s+/.test(trimmed)) {
-          html += lw.addItem('ul', 1, linkify(trimmed.replace(/^[-*•]\s+/, ''), true));
-        } else if (isSubOrderedLine(line)) {
-          html += lw.addItem('ol', 2, linkify(stripOrderedMarker(trimmed), true));
-        } else if (isTopOrderedLine(trimmed)) {
-          html += lw.addItem('ol', 1, linkify(stripOrderedMarker(trimmed), true));
-        } else {
-          closeList();
-          if (needBreakBeforeText) html += '<br>';
-          html += linkify(trimmed, true);
-          needBreakBeforeText = true;
-        }
-      });
-      closeList();
-      flushTable();
-      return html;
-    }
-
-    function renderArchiveResults() {
-      var resultsEl = container.querySelector('.ovn-events-results');
-      var countEl = container.querySelector('.ovn-search-count');
-      var clearBtn = container.querySelector('.ovn-search-clear');
-      if (!resultsEl) return;
-
-      var q = currentQuery.trim().toLowerCase();
-      if (clearBtn) clearBtn.style.display = q ? 'inline-block' : 'none';
-
-      var todayIso = getTodayIso();
-      var activeFlex = flexEvents
-        .filter(function(item) {
-          var ed = (item.end_date || '').trim();
-          return !ed || ed >= todayIso;
-        })
-        .sort(function(a, b) {
-          return (a.end_date || '9999-99-99').localeCompare(b.end_date || '9999-99-99');
-        })
-        .filter(function(item) {
-          if (!q) return true;
-          return ((item.date_label || '') + ' ' + (item.text || '')).toLowerCase().indexOf(q) !== -1;
-        });
-
-      var filteredStatic = staticEvents.filter(function(item) {
-        if (!q) return true;
-        return ((item.label || '') + ' ' + (item.text || '')).toLowerCase().indexOf(q) !== -1;
-      });
-
-      var totalMatches = activeFlex.length + filteredStatic.length;
-      if (countEl) countEl.textContent = q ? 'Showing ' + totalMatches + ' matching event(s)' : '';
-
-      if (q && totalMatches === 0) {
-        resultsEl.innerHTML = '<div class="ovn-status">No events match "' + escapeHtml(currentQuery.trim()) + '".</div>';
-        return;
-      }
-
-      var html = '';
-      html += '<div class="ovn-section-bar">' +
-                '<h2 class="ovn-section-heading">Upcoming Events</h2>' +
-                '<button type="button" class="ovn-nav-btn ovn-jump-standing">Standing Events &darr;</button>' +
-              '</div>';
-      if (!activeFlex.length) {
-        html += '<div class="ovn-empty-sec">No upcoming dated events listed at this time.</div>';
-      } else {
-        activeFlex.forEach(function(item) {
-          var lbl = item.date_label ? '<span class="ovn-event-label">' + escapeHtml(item.date_label) + ':</span> ' : '';
-          html += '<div class="ovn-event-item">' + lbl + renderEventText(item.text || '') + '</div>';
-        });
-      }
-
-      html += '<div class="ovn-section-bar ovn-standing-anchor">' +
-                '<h2 class="ovn-section-heading">Standing Community Events</h2>' +
-                '<button type="button" class="ovn-nav-btn ovn-jump-top">&uarr; Top</button>' +
-              '</div>';
-      if (!filteredStatic.length) {
-        html += '<div class="ovn-empty-sec">No standing events listed.</div>';
-      } else {
-        filteredStatic.forEach(function(item) {
-          var lbl = item.label ? '<span class="ovn-event-label">' + escapeHtml(item.label) + ':</span> ' : '';
-          html += '<div class="ovn-event-item">' + lbl + renderEventText(item.text || '') + '</div>';
-        });
-      }
-
-      resultsEl.innerHTML = html;
-
-      var jumpBtn = resultsEl.querySelector('.ovn-jump-standing');
-      var standingEl = resultsEl.querySelector('.ovn-standing-anchor');
-      if (jumpBtn && standingEl) {
-        jumpBtn.addEventListener('click', function() { scrollToEl(standingEl); });
-      }
-      var topBtn = resultsEl.querySelector('.ovn-jump-top');
-      if (topBtn) {
-        topBtn.addEventListener('click', function() { scrollToEl(container); });
-      }
-    }
-
-    fetch(jsonUrl)
-      .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
-      .then(function(data) {
-        staticEvents = Array.isArray(data && data.static) ? data.static : [];
-        flexEvents = Array.isArray(data && data.flex) ? data.flex : [];
-
-        if (isHome) {
-          var todayIso = getTodayIso();
-          var upcoming = flexEvents
-            .filter(function(item) {
-              var ed = (item.end_date || '').trim();
-              return !ed || ed >= todayIso;
-            })
-            .sort(function(a, b) {
-              return (a.end_date || '9999-99-99').localeCompare(b.end_date || '9999-99-99');
-            })
-            .slice(0, maxItems);
-
-          if (!upcoming.length) {
-            container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.emptyHome) + '</div>';
-            return;
-          }
-          var html = '';
-          upcoming.forEach(function(item) {
-            var lbl = item.date_label ? '<span class="ovn-event-label">' + escapeHtml(item.date_label) + ':</span> ' : '';
-            html += '<div class="ovn-event-item">' + lbl + renderEventText(item.text || '') + '</div>';
-          });
-          container.innerHTML = html;
-        } else {
-          container.innerHTML =
-            '<div class="ovn-search-wrap">' +
-              '<div class="ovn-search-row">' +
-                '<input type="search" class="ovn-search-input" placeholder="' + escapeHtml(cfg.searchPlaceholder) + '" aria-label="Search events" />' +
-                '<button type="button" class="ovn-search-clear">Clear</button>' +
-              '</div>' +
-              '<div class="ovn-search-count"></div>' +
-            '</div>' +
-            '<div class="ovn-events-results"></div>';
-
-          var input = container.querySelector('.ovn-search-input');
-          var clearBtn = container.querySelector('.ovn-search-clear');
-          input.addEventListener('input', function() { currentQuery = this.value; renderArchiveResults(); });
-          clearBtn.addEventListener('click', function() { currentQuery = ''; input.value = ''; renderArchiveResults(); input.focus(); });
-          renderArchiveResults();
-        }
-      })
-      .catch(function() {
-        container.innerHTML = '<div class="ovn-status">' + escapeHtml(isHome ? cfg.errorHome : cfg.errorArchive) + '</div>';
-      });
-  }
-
-  /* ---------- Standard / Obituary / History Feed Mount ---------- */
-  function mountFeed(container, sectionKey, cfg, mode, maxItems, pageSize, hasSearch) {
-    var isHome = (mode === 'home');
-    var hashPrefix = isHome ? (cfg.hashPrefix || '') : '';
-    var jsonUrl = REPO_BASE + cfg.file + '?v=' + new Date().getTime();
-
-    container.classList.add('ovn-sec-' + sectionKey);
-    container.classList.add(isHome ? 'ovn-mode-home' : 'ovn-mode-archive');
-    container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.loading) + '</div>';
-
-    var itemsData = [];
-    var currentQuery = '';
-    var visibleCount = pageSize;
-    var listRendered = false;
+  /* ---------- Shared Reader, Lightbox, Slideshow, Flipbook & Share Controller ---------- */
+  function createReaderController(container) {
     var currentGallery = [];
     var slideshowCounter = 0;
     var activeFlipbookCleanup = null;
-
-    function getTitle(item) {
-      return cfg.isObituary ? (item.name || '') : (item.title || '');
-    }
-
-    function formatMeta(item) {
-      var parts = [];
-      if (cfg.isObituary) {
-        if (item.location) parts.push(item.location);
-        if (item.date) parts.push('Published ' + item.date);
-      } else {
-        if (item.author) parts.push(item.location ? item.author + ' (' + item.location + ')' : item.author);
-        else if (item.location) parts.push(item.location);
-        if (item.date) parts.push(item.date);
-        if (cfg.flipbook && item.flipbook_pages && item.flipbook_pages.length) {
-          parts.push(item.flipbook_pages.length + ' pages');
-        }
-      }
-      return parts.join(' \u2022 ');
-    }
-
-    function matchesQuery(item, q) {
-      if (!q) return true;
-      var fields = cfg.isObituary
-        ? [item.name || '', item.lifespan || '', item.location || '', item.date || '', (item.paragraphs || []).join(' ')]
-        : [item.title || '', item.author || '', item.location || '', item.date || '', (item.paragraphs || []).join(' ')];
-      return fields.join(' ').toLowerCase().indexOf(q) !== -1;
-    }
 
     function openLightbox(gallery, startIndex) {
       var existing = container.querySelector('.ovn-lightbox');
@@ -931,16 +833,17 @@
       });
     }
 
-    function launchMailtoFallback(to, from, msg, articleTitle) {
+    function launchMailtoFallback(cfg, to, from, msg, articleTitle) {
       var subject = (cfg.emailSubjectPrefix || '') + articleTitle + ' — The Ogden Valley News';
-      var bodyLines = [from + ' ' + cfg.emailIntro, '', articleTitle, window.location.href];
+      var intro = cfg.emailIntro || 'shared an item with you from The Ogden Valley News:';
+      var bodyLines = [from + ' ' + intro, '', articleTitle, window.location.href];
       if (msg) bodyLines.push('', 'Message from ' + from + ':', msg);
       window.location.href = 'mailto:' + encodeURIComponent(to) +
         '?subject=' + encodeURIComponent(subject) +
         '&body=' + encodeURIComponent(bodyLines.join('\n'));
     }
 
-    function openShareModal(articleTitle) {
+    function openShareModal(cfg, articleTitle) {
       var existing = container.querySelector('.ovn-modal-backdrop');
       if (existing) existing.remove();
 
@@ -1011,14 +914,14 @@
         .catch(function() {
           statusEl.style.color = '#555';
           statusEl.textContent = 'Opening your email app...';
-          setTimeout(function() { launchMailtoFallback(to, from, msg, articleTitle); closeModal(); }, 700);
+          setTimeout(function() { launchMailtoFallback(cfg, to, from, msg, articleTitle); closeModal(); }, 700);
         });
       });
 
       backdrop.querySelector('.ovn-share-to').focus();
     }
 
-    function closeReader() {
+    function close() {
       if (activeFlipbookCleanup) {
         activeFlipbookCleanup();
         activeFlipbookCleanup = null;
@@ -1034,8 +937,8 @@
       }
     }
 
-    function renderFlipbook(item) {
-      closeReader();
+    function openFlipbook(cfg, item, onClose) {
+      close();
       var pages = item.flipbook_pages || [];
       if (!pages.length) return;
 
@@ -1102,6 +1005,11 @@
       function goNext(e) { if (e) e.stopPropagation(); if (curIdx < pages.length - 1) { curIdx++; updateDisplay(); } }
       function goPrev(e) { if (e) e.stopPropagation(); if (curIdx > 0) { curIdx--; updateDisplay(); } }
 
+      function handleClose() {
+        if (onClose) onClose();
+        close();
+      }
+
       overlay.querySelector('.ovn-fb-prev').addEventListener('click', goPrev);
       overlay.querySelector('.ovn-fb-next').addEventListener('click', goNext);
       overlay.querySelector('.ovn-fb-zin').addEventListener('click', function() { userZoom += 0.2; updateTransform(); });
@@ -1119,12 +1027,9 @@
       pageInput.addEventListener('blur', function() { toolbarEl.classList.remove('keyboard-up'); });
 
       overlay.querySelector('.ovn-fb-share').addEventListener('click', function() {
-        openShareModal(item.title || 'Historical Flipbook');
+        openShareModal(cfg, item.title || 'Historical Flipbook');
       });
-      overlay.querySelector('.ovn-fb-close').addEventListener('click', function() {
-        history.pushState('', document.title, window.location.pathname + window.location.search);
-        closeReader();
-      });
+      overlay.querySelector('.ovn-fb-close').addEventListener('click', handleClose);
 
       function onMouseDown(e) {
         if (e.target.closest('.ovn-fb-toolbar') || e.target.closest('.ovn-fb-arrow') || e.target.closest('.ovn-fb-topbar')) return;
@@ -1157,14 +1062,9 @@
       function onKeyDown(e) {
         if (container.querySelector('.ovn-modal-backdrop')) return;
         if (document.activeElement === pageInput) return;
-        if (e.key === 'Escape') {
-          history.pushState('', document.title, window.location.pathname + window.location.search);
-          closeReader();
-        } else if (e.key === 'ArrowRight') {
-          goNext();
-        } else if (e.key === 'ArrowLeft') {
-          goPrev();
-        }
+        if (e.key === 'Escape') handleClose();
+        else if (e.key === 'ArrowRight') goNext();
+        else if (e.key === 'ArrowLeft') goPrev();
       }
 
       stageEl.addEventListener('mousedown', onMouseDown);
@@ -1186,8 +1086,281 @@
       setTimeout(resizeBook, 40);
     }
 
+    function openItem(cfg, item, opts) {
+      opts = opts || {};
+      var title = getItemTitle(cfg, item);
+      if (window.ovnTrackArticle && opts.trackSource && cfg.kind !== 'events') {
+        window.ovnTrackArticle(opts.trackSource, item.id, title);
+      }
+
+      if (cfg.flipbook && item.flipbook_pages && item.flipbook_pages.length) {
+        openFlipbook(cfg, item, opts.onClose);
+        return;
+      }
+
+      close();
+      currentGallery = [];
+
+      var portraitHtml = '';
+      if (cfg.portrait && item.image) {
+        var pIdx = currentGallery.length;
+        currentGallery.push({ url: item.image, caption: item.caption || '' });
+        var pCapAl = /^(left|center|right|justify)$/i.test(item.caption_align || '') ? item.caption_align.toLowerCase() : 'center';
+        portraitHtml = '<figure class="ovn-portrait-wrap">' +
+            '<img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.caption || title) + '" data-lb-idx="' + pIdx + '" />' +
+            (item.caption ? '<figcaption class="ovn-caption ovn-cap-' + pCapAl + '">' + escapeHtml(item.caption) + '</figcaption>' : '') +
+          '</figure>';
+      }
+
+      var lifespanHtml = (cfg.isObituary && item.lifespan)
+        ? '<div class="ovn-article-lifespan">' + escapeHtml(item.lifespan) + '</div>'
+        : '';
+
+      var slideshows = [];
+      var bodyHtml;
+      var extraBottomHtml = '';
+      if (cfg.kind === 'events') {
+        bodyHtml = '<div class="ovn-event-item" style="border-bottom:none;">' + renderEventText(item.text || '') + '</div>';
+        extraBottomHtml = '<a class="ovn-event-link-btn" href="/events.html">View Full Calendar of Events &rarr;</a>';
+      } else {
+        bodyHtml = renderBody(item.paragraphs, slideshows);
+      }
+
+      var signoffHtml = (cfg.signoff && item.author)
+        ? '<div class="ovn-signoff">\u2014 ' + escapeHtml(item.author) + (item.location ? ', ' + escapeHtml(item.location) : '') + '</div>'
+        : '';
+      var footerText = (item.footer || '').trim();
+      var footerHtml = footerText
+        ? '<div class="ovn-footer">' + footerText.split(/\r?\n/).map(function(line) { return linkify(line, false); }).join('<br>') + '</div>'
+        : '';
+
+      var backLabel = opts.backLabel || cfg.backArchive || 'Back';
+      var badgeHtml = opts.sectionBadge ? '<div style="margin-bottom:6px;"><span class="ovn-gs-sec-badge">' + escapeHtml(opts.sectionBadge) + '</span></div>' : '';
+
+      var overlay = document.createElement('div');
+      overlay.className = 'ovn-reader-overlay';
+      overlay.innerHTML =
+        '<div class="ovn-reader-inner">' +
+          '<div class="ovn-article-actions">' +
+            '<button type="button" class="ovn-back">&larr; ' + escapeHtml(backLabel) + '</button>' +
+            '<button type="button" class="ovn-share-btn">Share</button>' +
+          '</div>' +
+          '<article class="ovn-clearfix">' +
+            badgeHtml +
+            '<h1 class="ovn-article-title">' + escapeHtml(title) + '</h1>' +
+            lifespanHtml +
+            '<div class="ovn-article-meta">' + escapeHtml(formatItemMeta(cfg, item)) + '</div>' +
+            portraitHtml +
+            '<div class="ovn-body">' + bodyHtml + '</div>' +
+            signoffHtml +
+            footerHtml +
+            extraBottomHtml +
+          '</article>' +
+        '</div>';
+
+      container.appendChild(overlay);
+      document.body.style.overflow = 'hidden';
+      overlay.scrollTop = 0;
+
+      overlay.querySelectorAll('img[data-lb-idx]').forEach(function(img) {
+        img.addEventListener('click', function() {
+          openLightbox(currentGallery, parseInt(this.getAttribute('data-lb-idx'), 10));
+        });
+      });
+
+      initSlideshows(overlay, slideshows);
+
+      overlay.querySelector('.ovn-back').addEventListener('click', function() {
+        if (opts.onClose) opts.onClose();
+        close();
+      });
+
+      overlay.querySelector('.ovn-share-btn').addEventListener('click', function() {
+        openShareModal(cfg, title || cfg.nounSingular || 'Article');
+      });
+    }
+
+    return {
+      openItem: openItem,
+      close: close
+    };
+  }
+
+  /* ---------- Events Feed Mount ---------- */
+  function mountEvents(container, cfg, mode, maxItems, hasSearch) {
+    var isHome = (mode === 'home');
+    container.classList.add('ovn-kind-events');
+    container.classList.add(isHome ? 'ovn-mode-home' : 'ovn-mode-archive');
+    container.innerHTML = '<div class="ovn-status">' + escapeHtml(isHome ? cfg.loadingHome : cfg.loadingArchive) + '</div>';
+
+    var jsonUrl = REPO_BASE + cfg.file + '?v=' + new Date().getTime();
+    var staticEvents = [];
+    var flexEvents = [];
+    var currentQuery = '';
+
+    function scrollToEl(el) {
+      if (!el) return;
+      var y = el.getBoundingClientRect().top + window.pageYOffset - EVENTS_SCROLL_OFFSET;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
+
+    function renderArchiveResults() {
+      var resultsEl = container.querySelector('.ovn-events-results');
+      var countEl = container.querySelector('.ovn-search-count');
+      var clearBtn = container.querySelector('.ovn-search-clear');
+      if (!resultsEl) return;
+
+      var q = currentQuery.trim().toLowerCase();
+      if (clearBtn) clearBtn.style.display = q ? 'inline-block' : 'none';
+
+      var todayIso = getTodayIso();
+      var activeFlex = flexEvents
+        .filter(function(item) {
+          var ed = (item.end_date || '').trim();
+          return !ed || ed >= todayIso;
+        })
+        .sort(function(a, b) {
+          return (a.end_date || '9999-99-99').localeCompare(b.end_date || '9999-99-99');
+        })
+        .filter(function(item) {
+          if (!q) return true;
+          return ((item.date_label || '') + ' ' + (item.text || '')).toLowerCase().indexOf(q) !== -1;
+        });
+
+      var filteredStatic = staticEvents.filter(function(item) {
+        if (!q) return true;
+        return ((item.label || '') + ' ' + (item.text || '')).toLowerCase().indexOf(q) !== -1;
+      });
+
+      var totalMatches = activeFlex.length + filteredStatic.length;
+      if (countEl) countEl.textContent = q ? 'Showing ' + totalMatches + ' matching event(s)' : '';
+
+      if (q && totalMatches === 0) {
+        resultsEl.innerHTML = '<div class="ovn-status">No events match "' + escapeHtml(currentQuery.trim()) + '".</div>';
+        return;
+      }
+
+      var html = '';
+      html += '<div class="ovn-section-bar">' +
+                '<h2 class="ovn-section-heading">Upcoming Events</h2>' +
+                '<button type="button" class="ovn-nav-btn ovn-jump-standing">Standing Events &darr;</button>' +
+              '</div>';
+      if (!activeFlex.length) {
+        html += '<div class="ovn-empty-sec">No upcoming dated events listed at this time.</div>';
+      } else {
+        activeFlex.forEach(function(item) {
+          var lbl = item.date_label ? '<span class="ovn-event-label">' + escapeHtml(item.date_label) + ':</span> ' : '';
+          html += '<div class="ovn-event-item">' + lbl + renderEventText(item.text || '') + '</div>';
+        });
+      }
+
+      html += '<div class="ovn-section-bar ovn-standing-anchor">' +
+                '<h2 class="ovn-section-heading">Standing Community Events</h2>' +
+                '<button type="button" class="ovn-nav-btn ovn-jump-top">&uarr; Top</button>' +
+              '</div>';
+      if (!filteredStatic.length) {
+        html += '<div class="ovn-empty-sec">No standing events listed.</div>';
+      } else {
+        filteredStatic.forEach(function(item) {
+          var lbl = item.label ? '<span class="ovn-event-label">' + escapeHtml(item.label) + ':</span> ' : '';
+          html += '<div class="ovn-event-item">' + lbl + renderEventText(item.text || '') + '</div>';
+        });
+      }
+
+      resultsEl.innerHTML = html;
+
+      var jumpBtn = resultsEl.querySelector('.ovn-jump-standing');
+      var standingEl = resultsEl.querySelector('.ovn-standing-anchor');
+      if (jumpBtn && standingEl) {
+        jumpBtn.addEventListener('click', function() { scrollToEl(standingEl); });
+      }
+      var topBtn = resultsEl.querySelector('.ovn-jump-top');
+      if (topBtn) {
+        topBtn.addEventListener('click', function() { scrollToEl(container); });
+      }
+    }
+
+    fetch(jsonUrl)
+      .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(function(data) {
+        staticEvents = Array.isArray(data && data.static) ? data.static : [];
+        flexEvents = Array.isArray(data && data.flex) ? data.flex : [];
+
+        if (isHome) {
+          var todayIso = getTodayIso();
+          var upcoming = flexEvents
+            .filter(function(item) {
+              var ed = (item.end_date || '').trim();
+              return !ed || ed >= todayIso;
+            })
+            .sort(function(a, b) {
+              return (a.end_date || '9999-99-99').localeCompare(b.end_date || '9999-99-99');
+            })
+            .slice(0, maxItems);
+
+          if (!upcoming.length) {
+            container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.emptyHome) + '</div>';
+            return;
+          }
+          var html = '';
+          upcoming.forEach(function(item) {
+            var lbl = item.date_label ? '<span class="ovn-event-label">' + escapeHtml(item.date_label) + ':</span> ' : '';
+            html += '<div class="ovn-event-item">' + lbl + renderEventText(item.text || '') + '</div>';
+          });
+          container.innerHTML = html;
+        } else {
+          var searchHtml = hasSearch
+            ? ('<div class="ovn-search-wrap">' +
+                 '<div class="ovn-search-row">' +
+                   '<input type="search" class="ovn-search-input" placeholder="' + escapeHtml(cfg.searchPlaceholder) + '" aria-label="Search events" />' +
+                   '<button type="button" class="ovn-search-clear">Clear</button>' +
+                 '</div>' +
+                 '<div class="ovn-search-count"></div>' +
+               '</div>')
+            : '';
+          container.innerHTML = searchHtml + '<div class="ovn-events-results"></div>';
+
+          if (hasSearch) {
+            var input = container.querySelector('.ovn-search-input');
+            var clearBtn = container.querySelector('.ovn-search-clear');
+            input.addEventListener('input', function() { currentQuery = this.value; renderArchiveResults(); });
+            clearBtn.addEventListener('click', function() { currentQuery = ''; input.value = ''; renderArchiveResults(); input.focus(); });
+          }
+          renderArchiveResults();
+        }
+      })
+      .catch(function() {
+        container.innerHTML = '<div class="ovn-status">' + escapeHtml(isHome ? cfg.errorHome : cfg.errorArchive) + '</div>';
+      });
+  }
+
+  /* ---------- Standard / Obituary / History Feed Mount ---------- */
+  function mountFeed(container, sectionKey, cfg, mode, maxItems, pageSize, hasSearch) {
+    var isHome = (mode === 'home');
+    var usePagination = (!isHome) || hasSearch;
+    var hashPrefix = isHome ? (cfg.hashPrefix || '') : '';
+    var jsonUrl = REPO_BASE + cfg.file + '?v=' + new Date().getTime();
+
+    container.classList.add('ovn-sec-' + sectionKey);
+    container.classList.add(isHome ? 'ovn-mode-home' : 'ovn-mode-archive');
+    container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.loading) + '</div>';
+
+    var reader = createReaderController(container);
+    var itemsData = [];
+    var currentQuery = '';
+    var visibleCount = pageSize;
+    var listRendered = false;
+
+    function matchesQuery(item, q) {
+      if (!q) return true;
+      var fields = cfg.isObituary
+        ? [item.name || '', item.lifespan || '', item.location || '', item.date || '', (item.paragraphs || []).join(' ')]
+        : [item.title || '', item.author || '', item.location || '', item.date || '', (item.paragraphs || []).join(' ')];
+      return fields.join(' ').toLowerCase().indexOf(q) !== -1;
+    }
+
     function buildCardHtml(item) {
-      var title = getTitle(item);
+      var title = getItemTitle(cfg, item);
       var thumbHtml = item.image ? '<img class="ovn-thumb" src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(title) + '" loading="lazy" />' : '';
       var fbBadge = (cfg.flipbook && item.flipbook_pages && item.flipbook_pages.length) ? '<span class="ovn-fb-badge">Flipbook</span>' : '';
       var lifespanHtml = (cfg.isObituary && item.lifespan) ? '<div class="ovn-lifespan">' + escapeHtml(item.lifespan) + '</div>' : '';
@@ -1198,23 +1371,23 @@
                '<div class="ovn-summary">' +
                  '<h2 class="ovn-title">' + escapeHtml(title) + fbBadge + '</h2>' +
                  lifespanHtml +
-                 '<div class="ovn-meta">' + escapeHtml(formatMeta(item)) + '</div>' +
+                 '<div class="ovn-meta">' + escapeHtml(formatItemMeta(cfg, item)) + '</div>' +
                  (excerptText ? '<p class="ovn-excerpt">' + escapeHtml(excerptText) + '</p>' : '') +
                '</div>' +
              '</div>';
     }
 
     function renderCards() {
-      var listEl = hasSearch ? container.querySelector('.ovn-results') : container;
+      var listEl = usePagination ? container.querySelector('.ovn-results') : container;
       if (!listEl) return;
 
-      if (hasSearch) {
+      if (usePagination) {
         var countEl = container.querySelector('.ovn-search-count');
         var clearBtn = container.querySelector('.ovn-search-clear');
-        var q = currentQuery.trim().toLowerCase();
+        var q = hasSearch ? currentQuery.trim().toLowerCase() : '';
         if (clearBtn) clearBtn.style.display = q ? 'inline-block' : 'none';
 
-        var filtered = itemsData.filter(function(item) { return matchesQuery(item, q); });
+        var filtered = q ? itemsData.filter(function(item) { return matchesQuery(item, q); }) : itemsData;
         var visible = filtered.slice(0, visibleCount);
         var remaining = filtered.length - visible.length;
 
@@ -1253,24 +1426,26 @@
         return;
       }
 
-      if (hasSearch) {
-        container.innerHTML =
-          '<div class="ovn-search-wrap">' +
-            '<div class="ovn-search-row">' +
-              '<input type="search" class="ovn-search-input" placeholder="' + escapeHtml(cfg.searchPlaceholder) + '" aria-label="Search ' + escapeHtml(cfg.nounPlural) + '" />' +
-              '<button type="button" class="ovn-search-clear">Clear</button>' +
-            '</div>' +
-            '<div class="ovn-search-count"></div>' +
-          '</div>' +
-          '<div class="ovn-results"></div>';
+      if (usePagination) {
+        var searchBoxHtml = hasSearch
+          ? ('<div class="ovn-search-wrap">' +
+               '<div class="ovn-search-row">' +
+                 '<input type="search" class="ovn-search-input" placeholder="' + escapeHtml(cfg.searchPlaceholder) + '" aria-label="Search ' + escapeHtml(cfg.nounPlural) + '" />' +
+                 '<button type="button" class="ovn-search-clear">Clear</button>' +
+               '</div>' +
+               '<div class="ovn-search-count"></div>' +
+             '</div>')
+          : '';
+        container.innerHTML = searchBoxHtml + '<div class="ovn-results"></div>';
 
         listRendered = true;
-        var input = container.querySelector('.ovn-search-input');
-        var clearBtn = container.querySelector('.ovn-search-clear');
-        input.value = currentQuery;
-
-        input.addEventListener('input', function() { currentQuery = this.value; visibleCount = pageSize; renderCards(); });
-        clearBtn.addEventListener('click', function() { currentQuery = ''; visibleCount = pageSize; input.value = ''; renderCards(); input.focus(); });
+        if (hasSearch) {
+          var input = container.querySelector('.ovn-search-input');
+          var clearBtn = container.querySelector('.ovn-search-clear');
+          input.value = currentQuery;
+          input.addEventListener('input', function() { currentQuery = this.value; visibleCount = pageSize; renderCards(); });
+          clearBtn.addEventListener('click', function() { currentQuery = ''; visibleCount = pageSize; input.value = ''; renderCards(); input.focus(); });
+        }
         renderCards();
       } else {
         listRendered = true;
@@ -1281,86 +1456,14 @@
     function renderItem(id) {
       renderList();
       var item = itemsData.find(function(x) { return x.id === id; });
-      if (!item) { closeReader(); return; }
+      if (!item) { reader.close(); return; }
 
-      var title = getTitle(item);
-      if (window.ovnTrackArticle) {
-        window.ovnTrackArticle(isHome ? cfg.trackHome : cfg.trackArchive, item.id, title);
-      }
-
-      if (cfg.flipbook && item.flipbook_pages && item.flipbook_pages.length) {
-        renderFlipbook(item);
-        return;
-      }
-
-      closeReader();
-
-      currentGallery = [];
-      var portraitHtml = '';
-      if (cfg.portrait && item.image) {
-        var pIdx = currentGallery.length;
-        currentGallery.push({ url: item.image, caption: item.caption || '' });
-        var pCapAl = /^(left|center|right|justify)$/i.test(item.caption_align || '') ? item.caption_align.toLowerCase() : 'center';
-        portraitHtml = '<figure class="ovn-portrait-wrap">' +
-            '<img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.caption || title) + '" data-lb-idx="' + pIdx + '" />' +
-            (item.caption ? '<figcaption class="ovn-caption ovn-cap-' + pCapAl + '">' + escapeHtml(item.caption) + '</figcaption>' : '') +
-          '</figure>';
-      }
-
-      var lifespanHtml = (cfg.isObituary && item.lifespan)
-        ? '<div class="ovn-article-lifespan">' + escapeHtml(item.lifespan) + '</div>'
-        : '';
-
-      var slideshows = [];
-      var bodyHtml = renderBody(item.paragraphs, slideshows);
-      var signoffHtml = (cfg.signoff && item.author)
-        ? '<div class="ovn-signoff">\u2014 ' + escapeHtml(item.author) + (item.location ? ', ' + escapeHtml(item.location) : '') + '</div>'
-        : '';
-      var footerText = (item.footer || '').trim();
-      var footerHtml = footerText
-        ? '<div class="ovn-footer">' + footerText.split(/\r?\n/).map(function(line) { return linkify(line, false); }).join('<br>') + '</div>'
-        : '';
-
-      var backLabel = isHome ? 'Back' : cfg.backArchive;
-
-      var overlay = document.createElement('div');
-      overlay.className = 'ovn-reader-overlay';
-      overlay.innerHTML =
-        '<div class="ovn-reader-inner">' +
-          '<div class="ovn-article-actions">' +
-            '<button type="button" class="ovn-back">&larr; ' + escapeHtml(backLabel) + '</button>' +
-            '<button type="button" class="ovn-share-btn">Share</button>' +
-          '</div>' +
-          '<article class="ovn-clearfix">' +
-            '<h1 class="ovn-article-title">' + escapeHtml(title) + '</h1>' +
-            lifespanHtml +
-            '<div class="ovn-article-meta">' + escapeHtml(formatMeta(item)) + '</div>' +
-            portraitHtml +
-            '<div class="ovn-body">' + bodyHtml + '</div>' +
-            signoffHtml +
-            footerHtml +
-          '</article>' +
-        '</div>';
-
-      container.appendChild(overlay);
-      document.body.style.overflow = 'hidden';
-      overlay.scrollTop = 0;
-
-      overlay.querySelectorAll('img[data-lb-idx]').forEach(function(img) {
-        img.addEventListener('click', function() {
-          openLightbox(currentGallery, parseInt(this.getAttribute('data-lb-idx'), 10));
-        });
-      });
-
-      initSlideshows(overlay, slideshows);
-
-      overlay.querySelector('.ovn-back').addEventListener('click', function() {
-        history.pushState('', document.title, window.location.pathname + window.location.search);
-        closeReader();
-      });
-
-      overlay.querySelector('.ovn-share-btn').addEventListener('click', function() {
-        openShareModal(title || cfg.nounSingular);
+      reader.openItem(cfg, item, {
+        trackSource: isHome ? cfg.trackHome : cfg.trackArchive,
+        backLabel: isHome ? 'Back' : cfg.backArchive,
+        onClose: function() {
+          history.pushState('', document.title, window.location.pathname + window.location.search);
+        }
       });
     }
 
@@ -1370,14 +1473,14 @@
         if (hashPrefix && hash.indexOf(hashPrefix) === 0) {
           renderItem(hash.slice(hashPrefix.length));
         } else {
-          closeReader();
+          reader.close();
           renderList();
         }
       } else {
         if (hash && !hasAnyKnownPrefix(hash)) {
           renderItem(hash);
         } else {
-          closeReader();
+          reader.close();
           renderList();
         }
       }
@@ -1389,6 +1492,434 @@
       .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
       .then(function(data) { itemsData = Array.isArray(data) ? data : []; handleRoute(); })
       .catch(function() { container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.error) + '</div>'; });
+  }
+
+  /* ---------- Unified Site-Wide Search (/apps/search) ---------- */
+  function getUrlQueryParam(name) {
+    try {
+      if (typeof URLSearchParams !== 'undefined') {
+        return (new URLSearchParams(window.location.search).get(name) || '').trim();
+      }
+    } catch (e) {}
+    var m = window.location.search.match(new RegExp('[?&]' + escapeRegex(name) + '=([^&]*)', 'i'));
+    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() : '';
+  }
+
+  function parseSearchTerms(query) {
+    var terms = [];
+    var re = /"([^"]+)"|(\S+)/g;
+    var m;
+    while ((m = re.exec(query)) !== null) {
+      var t = (m[1] || m[2] || '').trim().toLowerCase();
+      if (t) terms.push(t);
+    }
+    return terms;
+  }
+
+  function highlightTermsHtml(rawText, terms) {
+    var esc = escapeHtml(rawText || '');
+    if (!terms || !terms.length) return esc;
+    var sorted = terms.slice().sort(function(a, b) { return b.length - a.length; });
+    var pat = sorted.map(function(t) { return escapeRegex(escapeHtml(t)); }).join('|');
+    if (!pat) return esc;
+    return esc.replace(new RegExp('(' + pat + ')', 'gi'), '<mark class="ovn-hl">$1</mark>');
+  }
+
+  function buildContextSnippet(plainText, terms) {
+    var text = String(plainText || '').trim();
+    if (!text) return '';
+    var low = text.toLowerCase();
+    var firstPos = -1;
+    for (var i = 0; i < terms.length; i++) {
+      var p = low.indexOf(terms[i]);
+      if (p !== -1 && (firstPos === -1 || p < firstPos)) firstPos = p;
+    }
+    var maxLen = 210;
+    if (text.length <= maxLen) return text;
+    if (firstPos <= 60) return text.slice(0, maxLen).trim() + '...';
+    var start = Math.max(0, firstPos - 65);
+    var spaceIdx = text.indexOf(' ', start);
+    if (spaceIdx !== -1 && spaceIdx < firstPos) start = spaceIdx + 1;
+    var end = Math.min(text.length, start + maxLen);
+    return (start > 0 ? '...' : '') + text.slice(start, end).trim() + (end < text.length ? '...' : '');
+  }
+
+  function fetchAllSectionData() {
+    var now = Date.now();
+    if (memSearchCache && (now - memSearchCache.ts) < SEARCH_CACHE_TTL_MS) {
+      return Promise.resolve(memSearchCache.data);
+    }
+    try {
+      var cachedRaw = sessionStorage.getItem(SEARCH_CACHE_KEY);
+      if (cachedRaw) {
+        var parsed = JSON.parse(cachedRaw);
+        if (parsed && parsed.ts && (now - parsed.ts) < SEARCH_CACHE_TTL_MS && parsed.data) {
+          memSearchCache = parsed;
+          return Promise.resolve(parsed.data);
+        }
+      }
+    } catch (e) {}
+
+    var keys = Object.keys(SECTIONS);
+    var stamp = String(now);
+    var promises = keys.map(function(secKey) {
+      var cfg = SECTIONS[secKey];
+      var url = REPO_BASE + cfg.file + '?v=' + stamp;
+      return fetch(url)
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .catch(function() { return null; })
+        .then(function(data) { return { key: secKey, data: data }; });
+    });
+
+    return Promise.all(promises).then(function(results) {
+      var map = {};
+      results.forEach(function(r) {
+        if (r.data != null) map[r.key] = r.data;
+      });
+      memSearchCache = { ts: Date.now(), data: map };
+      try {
+        sessionStorage.setItem(SEARCH_CACHE_KEY, JSON.stringify(memSearchCache));
+      } catch (e) {}
+      return map;
+    });
+  }
+
+  function searchAllSections(allData, rawQuery) {
+    var qNorm = rawQuery.trim().toLowerCase();
+    var terms = parseSearchTerms(rawQuery);
+    if (!terms.length) return [];
+
+    var matches = [];
+    var todayIso = getTodayIso();
+
+    Object.keys(SECTIONS).forEach(function(secKey) {
+      var cfg = SECTIONS[secKey];
+      var raw = allData[secKey];
+      if (!raw) return;
+
+      if (cfg.kind === 'events') {
+        var flex = Array.isArray(raw.flex) ? raw.flex : [];
+        var stat = Array.isArray(raw.static) ? raw.static : [];
+        var activeFlex = flex.filter(function(ev) {
+          var ed = (ev.end_date || '').trim();
+          return !ed || ed >= todayIso;
+        });
+
+        function evalEvent(ev, subLabel, idPrefix, idx) {
+          var label = (ev.date_label || ev.label || '').trim();
+          var bodyPlain = stripMarkdownToPlain([ev.text || '']);
+          var titleText = label || (bodyPlain.slice(0, 75) + (bodyPlain.length > 75 ? '...' : '')) || subLabel;
+          var haystack = (titleText + ' ' + bodyPlain + ' ' + subLabel + ' ' + cfg.displayName).toLowerCase();
+          for (var i = 0; i < terms.length; i++) {
+            if (haystack.indexOf(terms[i]) === -1) return;
+          }
+          var score = 0;
+          var tLow = titleText.toLowerCase();
+          var bLow = bodyPlain.toLowerCase();
+          if (tLow.indexOf(qNorm) !== -1) score += 90;
+          if (bLow.indexOf(qNorm) !== -1) score += 25;
+          terms.forEach(function(t) {
+            if (tLow.indexOf(t) !== -1) score += 12;
+            if (bLow.indexOf(t) !== -1) score += 5;
+          });
+          score -= idx * 0.01;
+          var itemObj = {
+            id: idPrefix + '-' + idx,
+            date_label: ev.date_label || '',
+            label: ev.label || '',
+            text: ev.text || '',
+            _evTitle: titleText,
+            _evSubLabel: subLabel
+          };
+          matches.push({
+            secKey: secKey,
+            cfg: cfg,
+            group: cfg.group,
+            badge: subLabel,
+            item: itemObj,
+            title: titleText,
+            meta: formatItemMeta(cfg, itemObj),
+            snippet: buildContextSnippet(bodyPlain, terms),
+            score: score
+          });
+        }
+
+        activeFlex.forEach(function(ev, i) { evalEvent(ev, 'Upcoming Event', 'flex', i); });
+        stat.forEach(function(ev, i) { evalEvent(ev, 'Standing Event', 'static', i); });
+        return;
+      }
+
+      if (!Array.isArray(raw)) return;
+      raw.forEach(function(item, idx) {
+        if (!item || typeof item !== 'object') return;
+        var title = getItemTitle(cfg, item);
+        var metaFields = cfg.isObituary
+          ? [item.lifespan || '', item.location || '', item.date || '']
+          : [item.author || '', item.location || '', item.date || ''];
+        var bodyPlain = stripMarkdownToPlain(item.paragraphs || []);
+        var captionPlain = String(item.caption || '');
+        var haystack = (title + ' ' + metaFields.join(' ') + ' ' + captionPlain + ' ' + bodyPlain + ' ' + cfg.displayName).toLowerCase();
+
+        for (var i = 0; i < terms.length; i++) {
+          if (haystack.indexOf(terms[i]) === -1) return;
+        }
+
+        var tLow = title.toLowerCase();
+        var mLow = metaFields.join(' ').toLowerCase();
+        var bLow = bodyPlain.toLowerCase();
+        var score = 0;
+        if (tLow.indexOf(qNorm) !== -1) score += 100;
+        var allInTitle = terms.every(function(t) { return tLow.indexOf(t) !== -1; });
+        if (allInTitle) score += 50;
+        if (bLow.indexOf(qNorm) !== -1) score += 25;
+        terms.forEach(function(t) {
+          if (tLow.indexOf(t) !== -1) score += 15;
+          if (mLow.indexOf(t) !== -1) score += 10;
+          if (bLow.indexOf(t) !== -1) score += 5;
+        });
+        score -= idx * 0.01;
+
+        matches.push({
+          secKey: secKey,
+          cfg: cfg,
+          group: cfg.group,
+          badge: cfg.displayName,
+          item: item,
+          title: title,
+          meta: formatItemMeta(cfg, item),
+          snippet: buildContextSnippet(bodyPlain, terms),
+          score: score
+        });
+      });
+    });
+
+    matches.sort(function(a, b) { return b.score - a.score; });
+    return matches;
+  }
+
+  function enhanceWeeblyNativeArea(weeblyTarget, ovnMatchCount) {
+    if (!weeblyTarget || weeblyTarget.getAttribute('data-ovn-weebly-styled') === '1') return;
+    weeblyTarget.setAttribute('data-ovn-weebly-styled', '1');
+
+    var hasNativeItems = Boolean(
+      weeblyTarget.querySelector('#wsite-search-list li, .wsite-search-product-result, #wsite-search-list a, .wsite-search-result')
+    );
+
+    if (hasNativeItems) {
+      var hdr = document.createElement('h2');
+      hdr.className = 'ovn-weebly-pages-hdr';
+      hdr.textContent = 'Other Website Pages';
+      weeblyTarget.parentNode.insertBefore(hdr, weeblyTarget);
+    } else if (ovnMatchCount > 0) {
+      var txt = (weeblyTarget.textContent || '').trim();
+      if (!txt || /no results|0 results|nothing found|did not match|couldn.?t find/i.test(txt)) {
+        weeblyTarget.style.display = 'none';
+        var note = document.createElement('div');
+        note.className = 'ovn-weebly-empty-note';
+        note.textContent = 'No additional static website pages matched this search.';
+        weeblyTarget.parentNode.insertBefore(note, weeblyTarget);
+      }
+    }
+  }
+
+  function findWeeblySearchMount() {
+    var explicit = document.querySelector('.ovn-global-search-mount');
+    if (explicit) return { mode: 'replace', el: explicit, nativeEl: null };
+
+    var nativeEl = document.getElementById('wsite-search-results') ||
+                   document.getElementById('wsite-search-list') ||
+                   document.querySelector('.wsite-search-results');
+    if (nativeEl && nativeEl.parentNode) {
+      return { mode: 'before', el: nativeEl, nativeEl: nativeEl };
+    }
+
+    var searchContent = document.getElementById('wsite-search-content') ||
+                        document.getElementById('wsite-content') ||
+                        document.querySelector('.wsite-section-content') ||
+                        document.querySelector('main');
+    if (searchContent) {
+      var hdr = searchContent.querySelector('#wsite-search-header, .wsite-search-header');
+      if (hdr && hdr.parentNode === searchContent) {
+        return { mode: 'after', el: hdr, nativeEl: null };
+      }
+      return { mode: 'prepend', el: searchContent, nativeEl: null };
+    }
+    return null;
+  }
+
+  function initGlobalSearch() {
+    var isSearchPath = /^\/apps\/search\/?$/i.test(window.location.pathname || '');
+    var explicitMount = document.querySelector('.ovn-global-search-mount');
+    if (!isSearchPath && !explicitMount) return;
+    if (document.documentElement.getAttribute('data-ovn-global-search-mounted') === '1') return;
+
+    var query = getUrlQueryParam('q');
+    if (!query) return;
+
+    var mountInfo = findWeeblySearchMount();
+    if (!mountInfo) return;
+
+    document.documentElement.setAttribute('data-ovn-global-search-mounted', '1');
+
+    var container = document.createElement('div');
+    container.className = 'ovn-feed ovn-global-search';
+    container.innerHTML =
+      '<div class="ovn-gs-head">' +
+        '<h2 class="ovn-gs-title">Articles, Opinion, History, Obituaries &amp; Events</h2>' +
+        '<span class="ovn-gs-count">Searching...</span>' +
+      '</div>' +
+      '<div class="ovn-status">Searching The Ogden Valley News archive for "' + escapeHtml(query) + '"...</div>';
+
+    if (mountInfo.mode === 'replace') {
+      mountInfo.el.innerHTML = '';
+      mountInfo.el.appendChild(container);
+    } else if (mountInfo.mode === 'before') {
+      mountInfo.el.parentNode.insertBefore(container, mountInfo.el);
+    } else if (mountInfo.mode === 'after') {
+      mountInfo.el.parentNode.insertBefore(container, mountInfo.el.nextSibling);
+    } else {
+      mountInfo.el.insertBefore(container, mountInfo.el.firstChild);
+    }
+
+    var reader = createReaderController(container);
+    var terms = parseSearchTerms(query);
+    var allMatches = [];
+    var activeGroup = 'All';
+    var visibleCount = GLOBAL_SEARCH_PAGE_SIZE;
+    var matchLookup = {};
+
+    function renderResults() {
+      var filtered = activeGroup === 'All'
+        ? allMatches
+        : allMatches.filter(function(m) { return m.group === activeGroup; });
+
+      var countText = allMatches.length === 0
+        ? '0 matches'
+        : (allMatches.length + (allMatches.length === 1 ? ' match' : ' matches') + ' for "' + query + '"');
+
+      // Group counts for filter pills
+      var groupOrder = ['Articles', 'City', 'County', 'State', 'Nation', 'Opinion', 'History', 'Obituaries', 'Events'];
+      var groupCounts = {};
+      allMatches.forEach(function(m) {
+        groupCounts[m.group] = (groupCounts[m.group] || 0) + 1;
+      });
+      var presentGroups = groupOrder.filter(function(g) { return groupCounts[g] > 0; });
+
+      var pillsHtml = '';
+      if (presentGroups.length > 1) {
+        pillsHtml = '<div class="ovn-gs-pills">' +
+          '<button type="button" class="ovn-gs-pill' + (activeGroup === 'All' ? ' active' : '') + '" data-group="All">All (' + allMatches.length + ')</button>' +
+          presentGroups.map(function(g) {
+            return '<button type="button" class="ovn-gs-pill' + (activeGroup === g ? ' active' : '') + '" data-group="' + escapeHtml(g) + '">' + escapeHtml(g) + ' (' + groupCounts[g] + ')</button>';
+          }).join('') +
+        '</div>';
+      }
+
+      var bodyHtml = '';
+      if (!filtered.length) {
+        bodyHtml = '<div class="ovn-status">No articles, obituaries, history entries, or events matched "' + escapeHtml(query) + '".</div>';
+      } else {
+        var visible = filtered.slice(0, visibleCount);
+        var remaining = filtered.length - visible.length;
+        bodyHtml = visible.map(function(m) {
+          var key = m.secKey + ':' + m.item.id;
+          var thumbHtml = m.item.image
+            ? '<img class="ovn-thumb" src="' + escapeHtml(m.item.image) + '" alt="' + escapeHtml(m.title) + '" loading="lazy" />'
+            : '';
+          var fbBadge = (m.cfg.flipbook && m.item.flipbook_pages && m.item.flipbook_pages.length)
+            ? '<span class="ovn-fb-badge">Flipbook</span>'
+            : '';
+          var lifespanHtml = (m.cfg.isObituary && m.item.lifespan)
+            ? '<div class="ovn-lifespan">' + highlightTermsHtml(m.item.lifespan, terms) + '</div>'
+            : '';
+
+          return '<div class="ovn-card" data-gs-key="' + escapeHtml(key) + '">' +
+                   thumbHtml +
+                   '<div class="ovn-summary">' +
+                     '<div><span class="ovn-gs-sec-badge">' + escapeHtml(m.badge) + '</span></div>' +
+                     '<h2 class="ovn-title">' + highlightTermsHtml(m.title, terms) + fbBadge + '</h2>' +
+                     lifespanHtml +
+                     '<div class="ovn-meta">' + highlightTermsHtml(m.meta, terms) + '</div>' +
+                     (m.snippet ? '<p class="ovn-excerpt">' + highlightTermsHtml(m.snippet, terms) + '</p>' : '') +
+                   '</div>' +
+                 '</div>';
+        }).join('');
+
+        if (remaining > 0) {
+          bodyHtml += '<div class="ovn-load-more-wrap"><button type="button" class="ovn-load-more-btn">Load More (' + remaining + ' remaining)</button></div>';
+        }
+      }
+
+      container.innerHTML =
+        '<div class="ovn-gs-head">' +
+          '<h2 class="ovn-gs-title">Articles, Opinion, History, Obituaries &amp; Events</h2>' +
+          '<span class="ovn-gs-count">' + escapeHtml(countText) + '</span>' +
+        '</div>' +
+        pillsHtml +
+        '<div class="ovn-results">' + bodyHtml + '</div>';
+
+      container.querySelectorAll('.ovn-gs-pill').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          activeGroup = this.getAttribute('data-group');
+          visibleCount = GLOBAL_SEARCH_PAGE_SIZE;
+          renderResults();
+        });
+      });
+
+      var loadMoreBtn = container.querySelector('.ovn-load-more-btn');
+      if (loadMoreBtn) {
+        loadMoreBtn.addEventListener('click', function() {
+          visibleCount += GLOBAL_SEARCH_PAGE_SIZE;
+          renderResults();
+        });
+      }
+
+      container.querySelectorAll('.ovn-card[data-gs-key]').forEach(function(card) {
+        card.addEventListener('click', function() {
+          var key = this.getAttribute('data-gs-key');
+          window.location.hash = encodeURIComponent(GLOBAL_HASH_PREFIX + key);
+        });
+      });
+    }
+
+    function openByHash() {
+      var hash = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+      if (hash.indexOf(GLOBAL_HASH_PREFIX) === 0) {
+        var key = hash.slice(GLOBAL_HASH_PREFIX.length);
+        var match = matchLookup[key];
+        if (match) {
+          reader.openItem(match.cfg, match.item, {
+            trackSource: 'Site Search',
+            backLabel: 'Back to Search Results',
+            sectionBadge: match.badge,
+            onClose: function() {
+              history.pushState('', document.title, window.location.pathname + window.location.search);
+            }
+          });
+          return;
+        }
+      }
+      reader.close();
+    }
+
+    window.addEventListener('hashchange', openByHash);
+
+    fetchAllSectionData().then(function(allData) {
+      allMatches = searchAllSections(allData, query);
+      matchLookup = {};
+      allMatches.forEach(function(m) {
+        matchLookup[m.secKey + ':' + m.item.id] = m;
+      });
+      renderResults();
+      openByHash();
+      if (mountInfo.nativeEl) {
+        enhanceWeeblyNativeArea(mountInfo.nativeEl, allMatches.length);
+      }
+    }).catch(function() {
+      container.innerHTML =
+        '<div class="ovn-gs-head"><h2 class="ovn-gs-title">Articles, Opinion, History, Obituaries &amp; Events</h2></div>' +
+        '<div class="ovn-status">Unable to load archive search results right now.</div>';
+    });
   }
 
   /* ---------- Bootstrapper ---------- */
@@ -1404,8 +1935,12 @@
     var legacyMax = cfg.legacyMaxVar && window[cfg.legacyMaxVar] ? parseInt(window[cfg.legacyMaxVar], 10) : 0;
     var maxItems = (!isNaN(maxAttr) && maxAttr > 0) ? maxAttr : (legacyMax || cfg.defaultHomeMax || 3);
 
+    // Per-page search bar is OFF by default everywhere; opt in explicitly via data-search="true"
+    var searchAttr = el.getAttribute('data-search');
+    var hasSearch = (searchAttr === 'true');
+
     if (cfg.kind === 'events') {
-      mountEvents(el, cfg, mode, maxItems);
+      mountEvents(el, cfg, mode, maxItems, hasSearch);
       return;
     }
 
@@ -1414,17 +1949,12 @@
       ? pageSizeAttr
       : ((mode === 'home' && !isNaN(maxAttr) && maxAttr > 0) ? maxAttr : DEFAULT_PAGE_SIZE);
 
-    var searchAttr = el.getAttribute('data-search');
-    var hasSearch;
-    if (searchAttr === 'true') hasSearch = true;
-    else if (searchAttr === 'false') hasSearch = false;
-    else hasSearch = (mode !== 'home') || Boolean(cfg.homeHasSearch);
-
     mountFeed(el, sectionKey, cfg, mode, maxItems, pageSize, hasSearch);
   }
 
   function initAll() {
     document.querySelectorAll('.ovn-feed[data-section]').forEach(initFeedElement);
+    initGlobalSearch();
   }
 
   window.OVNEngine = {
