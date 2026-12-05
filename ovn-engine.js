@@ -1728,32 +1728,59 @@
 
     var nativeEl = document.getElementById('wsite-search-results') ||
                    document.getElementById('wsite-search-list') ||
-                   document.querySelector('.wsite-search-results');
+                   document.querySelector('.wsite-search-results, #wsite-search-product-results');
     if (nativeEl && nativeEl.parentNode) {
       return { mode: 'before', el: nativeEl, nativeEl: nativeEl };
     }
 
+    var hdr = document.getElementById('wsite-search-header') ||
+              document.querySelector('.wsite-search-header, #wsite-search-form-container');
+    if (hdr && hdr.parentNode) {
+      return { mode: 'after', el: hdr, nativeEl: null };
+    }
+
     var searchContent = document.getElementById('wsite-search-content') ||
                         document.getElementById('wsite-content') ||
-                        document.querySelector('.wsite-section-content') ||
-                        document.querySelector('main');
+                        document.getElementById('main-wrap') ||
+                        document.getElementById('content') ||
+                        document.querySelector('.wsite-section-content, .main-wrap, .content-wrap, .container, main');
     if (searchContent) {
-      var hdr = searchContent.querySelector('#wsite-search-header, .wsite-search-header');
-      if (hdr && hdr.parentNode === searchContent) {
-        return { mode: 'after', el: hdr, nativeEl: null };
-      }
       return { mode: 'prepend', el: searchContent, nativeEl: null };
+    }
+
+    if (document.body) {
+      return { mode: 'prepend', el: document.body, nativeEl: null };
     }
     return null;
   }
 
+  function attachSearchContainer(mountInfo, container) {
+    if (!mountInfo || !mountInfo.el) return;
+    if (mountInfo.mode === 'replace') {
+      mountInfo.el.innerHTML = '';
+      mountInfo.el.appendChild(container);
+    } else if (mountInfo.mode === 'before' && mountInfo.el.parentNode) {
+      mountInfo.el.parentNode.insertBefore(container, mountInfo.el);
+    } else if (mountInfo.mode === 'after' && mountInfo.el.parentNode) {
+      mountInfo.el.parentNode.insertBefore(container, mountInfo.el.nextSibling);
+    } else {
+      mountInfo.el.insertBefore(container, mountInfo.el.firstChild);
+    }
+  }
+
   function initGlobalSearch() {
-    var isSearchPath = /^\/apps\/search\/?$/i.test(window.location.pathname || '');
+    var path = window.location.pathname || '';
+    var isSearchPath = /\/apps\/search\b/i.test(path);
     var explicitMount = document.querySelector('.ovn-global-search-mount');
     if (!isSearchPath && !explicitMount) return;
     if (document.documentElement.getAttribute('data-ovn-global-search-mounted') === '1') return;
 
-    var query = getUrlQueryParam('q');
+    var query = getUrlQueryParam('q') || getUrlQueryParam('query');
+    if (!query) {
+      var qInput = document.getElementById('wsite-search-query') ||
+                   document.querySelector('input[name="q"], .wsite-search-input');
+      if (qInput && qInput.value) query = qInput.value.trim();
+    }
     if (!query) return;
 
     var mountInfo = findWeeblySearchMount();
@@ -1762,6 +1789,7 @@
     document.documentElement.setAttribute('data-ovn-global-search-mounted', '1');
 
     var container = document.createElement('div');
+    container.id = 'ovn-global-search-box';
     container.className = 'ovn-feed ovn-global-search';
     container.innerHTML =
       '<div class="ovn-gs-head">' +
@@ -1770,16 +1798,35 @@
       '</div>' +
       '<div class="ovn-status">Searching The Ogden Valley News archive for "' + escapeHtml(query) + '"...</div>';
 
-    if (mountInfo.mode === 'replace') {
-      mountInfo.el.innerHTML = '';
-      mountInfo.el.appendChild(container);
-    } else if (mountInfo.mode === 'before') {
-      mountInfo.el.parentNode.insertBefore(container, mountInfo.el);
-    } else if (mountInfo.mode === 'after') {
-      mountInfo.el.parentNode.insertBefore(container, mountInfo.el.nextSibling);
-    } else {
-      mountInfo.el.insertBefore(container, mountInfo.el.firstChild);
+    attachSearchContainer(mountInfo, container);
+
+    // Guard against Weebly's async search script re-rendering the page and removing our block
+    var reattachAttempts = 0;
+    function ensureMounted() {
+      if (!document.body.contains(container)) {
+        var freshMount = findWeeblySearchMount();
+        if (freshMount) {
+          mountInfo = freshMount;
+          attachSearchContainer(mountInfo, container);
+        }
+      }
+      if (mountInfo && !mountInfo.nativeEl) {
+        var lateNative = document.getElementById('wsite-search-results') ||
+                         document.getElementById('wsite-search-list') ||
+                         document.querySelector('.wsite-search-results');
+        if (lateNative) {
+          mountInfo.nativeEl = lateNative;
+          if (typeof allMatches !== 'undefined' && container.getAttribute('data-ovn-done') === '1') {
+            enhanceWeeblyNativeArea(lateNative, allMatches.length);
+          }
+        }
+      }
     }
+    var mountTimer = setInterval(function() {
+      ensureMounted();
+      reattachAttempts++;
+      if (reattachAttempts >= 15) clearInterval(mountTimer);
+    }, 350);
 
     var reader = createReaderController(container);
     var terms = parseSearchTerms(query);
@@ -1910,9 +1957,11 @@
       allMatches.forEach(function(m) {
         matchLookup[m.secKey + ':' + m.item.id] = m;
       });
+      container.setAttribute('data-ovn-done', '1');
       renderResults();
+      ensureMounted();
       openByHash();
-      if (mountInfo.nativeEl) {
+      if (mountInfo && mountInfo.nativeEl) {
         enhanceWeeblyNativeArea(mountInfo.nativeEl, allMatches.length);
       }
     }).catch(function() {
