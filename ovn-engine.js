@@ -2,6 +2,8 @@
    ovn-engine.js — Unified Ogden Valley News Feed, Reader, Flipbook, Events
                    & Unified Site-Wide Search (/apps/search)
    Host via GitHub Pages: https://apollux57.github.io/ovn-content/ovn-engine.js
+   Updated for OVN Publisher v20 (Paragraph Spacing, Alignment, Fonts, Size,
+   Color, Sup/Sub, 8 Bullet Styles, and 0.25in Tab Indentation)
    ========================================================================== */
 (function() {
   'use strict';
@@ -16,6 +18,16 @@
   var SEARCH_CACHE_KEY = 'ovn_global_search_cache_v1';
   var SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
   var GLOBAL_HASH_PREFIX = 'ovn:';
+
+  var OVN_FONT_STACKS = {
+    georgia: 'Georgia, "Times New Roman", serif',
+    times: '"Times New Roman", Times, serif',
+    garamond: 'Garamond, "Palatino Linotype", Georgia, serif',
+    arial: 'Arial, Helvetica, sans-serif',
+    verdana: 'Verdana, Geneva, sans-serif',
+    trebuchet: '"Trebuchet MS", Helvetica, sans-serif',
+    courier: '"Courier New", Courier, monospace'
+  };
 
   var SECTIONS = {
     articles: {
@@ -381,6 +393,28 @@
     return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
+  function applyInlineStyleTags(str) {
+    var s = str;
+    for (var pass = 0; pass < 8; pass++) {
+      var before = s;
+      s = s.replace(/\[sup\]((?:(?!\[\/?sup\])[\s\S])*?)\[\/sup\]/gi, '<sup>$1</sup>');
+      s = s.replace(/\[sub\]((?:(?!\[\/?sub\])[\s\S])*?)\[\/sub\]/gi, '<sub>$1</sub>');
+      s = s.replace(/\[font=([a-z0-9_-]+)\]((?:(?!\[\/?font\b)[\s\S])*?)\[\/font\]/gi, function(m, fn, tx) {
+        var fam = OVN_FONT_STACKS[fn.toLowerCase()];
+        return fam ? '<span style="font-family:' + escapeHtml(fam) + ';">' + tx + '</span>' : tx;
+      });
+      s = s.replace(/\[size=(\d{1,2})(?:px)?\]((?:(?!\[\/?size\b)[\s\S])*?)\[\/size\]/gi, function(m, sz, tx) {
+        var n = Math.max(8, Math.min(72, parseInt(sz, 10) || 18));
+        return '<span style="font-size:' + n + 'px;line-height:1.25;">' + tx + '</span>';
+      });
+      s = s.replace(/\[color=(#[0-9a-f]{3,6})\]((?:(?!\[\/?color\b)[\s\S])*?)\[\/color\]/gi, function(m, col, tx) {
+        return '<span style="color:' + col.toLowerCase() + ';">' + tx + '</span>';
+      });
+      if (s === before) break;
+    }
+    return s;
+  }
+
   function linkify(str, includeBareDomains) {
     var tokens = [];
     function stash(htmlStr) {
@@ -429,10 +463,11 @@
       );
     }
 
-    // 3. Bold, Underline, Italic
+    // 3. Bold, Underline, Italic & v20 Inline Typography (Font, Size, Color, Sup, Sub)
     escaped = escaped.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
     escaped = escaped.replace(/__([^_\n]+?)__/g, '<u>$1</u>');
     escaped = escaped.replace(/\*([^*\n]+?)\*/g, '<em>$1</em>');
+    escaped = applyInlineStyleTags(escaped);
 
     // 4. Restore stashed links
     return escaped.replace(/@@OVNLNK(\d+)@@/g, function(m, idx) {
@@ -474,16 +509,63 @@
     return html;
   }
 
-  function isTopOrderedLine(trimmed) {
-    return /^\d+\.\s+/.test(trimmed);
+  function countLeadingSpaces(line) {
+    var n = 0;
+    for (var i = 0; i < line.length; i++) {
+      if (line[i] === ' ') n++;
+      else if (line[i] === '\t') n += 2;
+      else break;
+    }
+    return n;
   }
 
-  function isSubOrderedLine(line) {
-    return /^(?: {2,}|\t+)(?:[a-z]{1,2}\.|\d+\.)\s+/.test(line);
+  function parseIndentToSteps(raw) {
+    var m = String(raw || '').trim().match(/^(\d+(?:\.\d+)?)\s*(in|px)?$/i);
+    if (!m) return 0;
+    var val = parseFloat(m[1]);
+    var unit = (m[2] || 'in').toLowerCase();
+    var steps = unit === 'px' ? Math.round(val / 24) : Math.round(val / 0.25);
+    return Math.max(0, Math.min(12, isNaN(steps) ? 0 : steps));
+  }
+
+  function peelLineModifiers(trimmed) {
+    var out = { gap: null, indent: 0, bullet: null, align: null, text: trimmed };
+    while (true) {
+      var gm = out.text.match(/^\[GAP:\s*(\d+)(?:px)?\]\s*([\s\S]*)$/i);
+      if (gm) {
+        out.gap = Math.max(0, Math.min(120, parseInt(gm[1], 10)));
+        out.text = gm[2];
+        continue;
+      }
+      var im = out.text.match(/^\[INDENT:\s*([^\]]+)\]\s*([\s\S]*)$/i);
+      if (im) {
+        out.indent = parseIndentToSteps(im[1]);
+        out.text = im[2];
+        continue;
+      }
+      var am = out.text.match(/^\[ALIGN:\s*(left|center|right|justify)\]\s*([\s\S]*)$/i);
+      if (am) {
+        out.align = am[1].toLowerCase();
+        out.text = am[2];
+        continue;
+      }
+      var bm = out.text.match(/^\[BULLET:\s*(disc|circle|square|dash|diamond|arrow|check|star)\]\s*([\s\S]*)$/i);
+      if (bm) {
+        out.bullet = bm[1].toLowerCase();
+        out.text = bm[2];
+        continue;
+      }
+      break;
+    }
+    return out;
+  }
+
+  function isOrderedLineAtDepth(trimmed, depth) {
+    return depth >= 2 ? /^(?:\d+|[a-z]{1,2}|[ivxlcdm]{1,5})\.\s+/.test(trimmed) : /^\d+\.\s+/.test(trimmed);
   }
 
   function stripOrderedMarker(trimmed) {
-    return trimmed.replace(/^(?:\d+|[a-z]{1,2})\.\s+/, '');
+    return trimmed.replace(/^(?:\d+|[a-z]{1,2}|[ivxlcdm]{1,5})\.\s+/, '');
   }
 
   function createListWriter() {
@@ -500,17 +582,24 @@
         while (stack.length) out += this.closeTop();
         return out;
       },
-      addItem: function(tag, depth, contentHtml) {
+      addItem: function(tag, depth, contentHtml, bulletStyle, indentSteps) {
         var out = '';
         while (stack.length > depth) out += this.closeTop();
         if (stack.length === depth && stack[depth - 1].tag !== tag) out += this.closeTop();
-        if (depth === 2 && stack.length === 0) {
+        if (stack.length === depth && tag === 'ul' && bulletStyle && stack[depth - 1].bullet !== bulletStyle) {
+          out += this.closeTop();
+        }
+        while (stack.length < depth - 1) {
           out += '<' + tag + '><li>';
-          stack.push({ tag: tag, liOpen: true });
+          stack.push({ tag: tag, liOpen: true, bullet: null });
         }
         if (stack.length < depth) {
-          out += '<' + tag + '>';
-          stack.push({ tag: tag, liOpen: false });
+          var cls = [];
+          if (tag === 'ul' && bulletStyle) cls.push('ovn-b-' + bulletStyle);
+          if (indentSteps && indentSteps > 0) cls.push('ovn-indent-' + indentSteps);
+          var attr = cls.length ? (' class="' + cls.join(' ') + '"') : '';
+          out += '<' + tag + attr + '>';
+          stack.push({ tag: tag, liOpen: false, bullet: bulletStyle || null });
         }
         var cur = stack[depth - 1];
         if (cur.liOpen) out += '</li>';
@@ -527,6 +616,7 @@
     var html = '';
     var lw = createListWriter();
     var tableBuf = [];
+    var pendingListMods = {};
     var needBreakBeforeText = false;
 
     function closeList() {
@@ -543,27 +633,46 @@
 
     lines.forEach(function(line) {
       var trimmed = line.trim();
-      if (!trimmed) { flushTable(); closeList(); return; }
+      if (!trimmed) { flushTable(); closeList(); pendingListMods = {}; return; }
       if (trimmed.charAt(0) === '|' && trimmed.charAt(trimmed.length - 1) === '|' && trimmed.indexOf('|', 1) !== -1) {
         closeList();
+        pendingListMods = {};
         tableBuf.push(trimmed);
         return;
       }
       flushTable();
 
-      if (/^(?: {2,}|\t+)[-*•]\s+/.test(line)) {
-        html += lw.addItem('ul', 2, linkify(trimmed.replace(/^[-*•]\s+/, ''), true));
-      } else if (/^[-*•]\s+/.test(trimmed)) {
-        html += lw.addItem('ul', 1, linkify(trimmed.replace(/^[-*•]\s+/, ''), true));
-      } else if (isSubOrderedLine(line)) {
-        html += lw.addItem('ol', 2, linkify(stripOrderedMarker(trimmed), true));
-      } else if (isTopOrderedLine(trimmed)) {
-        html += lw.addItem('ol', 1, linkify(stripOrderedMarker(trimmed), true));
+      var depth = Math.min(8, Math.floor(countLeadingSpaces(line) / 2) + 1);
+      var pm = peelLineModifiers(trimmed);
+
+      if (!pm.text && (pm.bullet || pm.indent > 0)) {
+        pendingListMods[depth] = { bullet: pm.bullet, indent: pm.indent };
+        return;
+      }
+
+      var pend = pendingListMods[depth] || {};
+      delete pendingListMods[depth];
+      var useBullet = pm.bullet || pend.bullet || null;
+      var useIndent = pm.indent || pend.indent || 0;
+      var tx = pm.text;
+
+      if (/^[-*•]\s+/.test(tx)) {
+        html += lw.addItem('ul', depth, linkify(tx.replace(/^[-*•]\s+/, ''), true), useBullet, useIndent);
+      } else if (isOrderedLineAtDepth(tx, depth)) {
+        html += lw.addItem('ol', depth, linkify(stripOrderedMarker(tx), true), null, useIndent);
       } else {
         closeList();
-        if (needBreakBeforeText) html += '<br>';
-        html += linkify(trimmed, true);
-        needBreakBeforeText = true;
+        var cls = [];
+        if (useIndent > 0) cls.push('ovn-indent-' + useIndent);
+        if (pm.align && pm.align !== 'left') cls.push('ovn-p-' + pm.align);
+        if (cls.length) {
+          html += '<div class="' + cls.join(' ') + '">' + linkify(tx, true) + '</div>';
+          needBreakBeforeText = false;
+        } else {
+          if (needBreakBeforeText) html += '<br>';
+          html += linkify(tx, true);
+          needBreakBeforeText = true;
+        }
       }
     });
     closeList();
@@ -588,7 +697,8 @@
       }
       return s;
     }).join(' ')
-      .replace(/\[(IMAGE|SLIDESHOW)[^\]]*\]/gi, '')
+      .replace(/\[(IMAGE|SLIDESHOW|GAP|INDENT|BULLET|ALIGN)[^\]]*\]/gi, '')
+      .replace(/\[\/?(?:sup|sub|font(?:=[^\]]+)?|size(?:=[^\]]+)?|color(?:=[^\]]+)?)\]/gi, '')
       .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1')
       .replace(/(^|\s)[-*•]\s+/g, ' ')
       .replace(/\*\*|\*|__/g, '')
@@ -603,7 +713,8 @@
       if (/^\|.*\|$/.test(s.split(/\r?\n/)[0] || '')) return '';
       return s;
     }).join(' ')
-      .replace(/\[(IMAGE|SLIDESHOW)[^\]]*\]/gi, '')
+      .replace(/\[(IMAGE|SLIDESHOW|GAP|INDENT|BULLET|ALIGN)[^\]]*\]/gi, '')
+      .replace(/\[\/?(?:sup|sub|font(?:=[^\]]+)?|size(?:=[^\]]+)?|color(?:=[^\]]+)?)\]/gi, '')
       .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1')
       .replace(/(^|\s)[-*•]\s+/g, ' ')
       .replace(/\*\*|\*|__/g, '')
@@ -698,10 +809,12 @@
       var html = '';
       var lw = createListWriter();
       var tableBuf = [];
+      var pendingListMods = {};
       function closeList() { html += lw.closeAll(); }
       function flushTable() { if (tableBuf.length) { html += renderTable(tableBuf, false); tableBuf = []; } }
 
       (paragraphs || []).forEach(function(block) {
+        pendingListMods = {};
         var lines = String(block).split(/\r?\n/);
         lines.forEach(function(line) {
           var trimmed = line.trim();
@@ -709,6 +822,7 @@
 
           if (trimmed.charAt(0) === '|' && trimmed.charAt(trimmed.length - 1) === '|' && trimmed.indexOf('|', 1) !== -1) {
             closeList();
+            pendingListMods = {};
             tableBuf.push(trimmed);
             return;
           }
@@ -717,6 +831,7 @@
           var imgMatch = trimmed.match(/^\[IMAGE:\s*(left|center|right)((?:\s+(?:\d+%|cap-(?:left|center|right|justify)))*)\s*\|\s*([^|\]]+)(?:\|\s*([^\]]*))?\]$/i);
           if (imgMatch) {
             closeList();
+            pendingListMods = {};
             var align = imgMatch[1].toLowerCase();
             var imgMods = imgMatch[2] || '';
             var scaleM = imgMods.match(/(\d+)%/);
@@ -747,6 +862,7 @@
           var ssMatch = trimmed.match(/^\[SLIDESHOW((?:\s+(?:left|center|right|\d+%|cap-(?:left|center|right|justify)))*)?:\s*([^\]]+)\]$/i);
           if (ssMatch) {
             closeList();
+            pendingListMods = {};
             var ssMods = ssMatch[1] || '';
             var ssScaleM = ssMods.match(/(\d+)%/);
             var ssCapM = ssMods.match(/cap-(left|center|right|justify)/i);
@@ -790,17 +906,33 @@
             return;
           }
 
-          if (/^(?: {2,}|\t+)[-*•]\s+/.test(line)) {
-            html += lw.addItem('ul', 2, linkify(trimmed.replace(/^[-*•]\s+/, ''), false));
-          } else if (/^[-*•]\s+/.test(trimmed)) {
-            html += lw.addItem('ul', 1, linkify(trimmed.replace(/^[-*•]\s+/, ''), false));
-          } else if (isSubOrderedLine(line)) {
-            html += lw.addItem('ol', 2, linkify(stripOrderedMarker(trimmed), false));
-          } else if (isTopOrderedLine(trimmed)) {
-            html += lw.addItem('ol', 1, linkify(stripOrderedMarker(trimmed), false));
+          var depth = Math.min(8, Math.floor(countLeadingSpaces(line) / 2) + 1);
+          var pm = peelLineModifiers(trimmed);
+
+          if (!pm.text && (pm.bullet || pm.indent > 0)) {
+            pendingListMods[depth] = { bullet: pm.bullet, indent: pm.indent };
+            return;
+          }
+
+          var pend = pendingListMods[depth] || {};
+          delete pendingListMods[depth];
+          var useBullet = pm.bullet || pend.bullet || null;
+          var useIndent = pm.indent || pend.indent || 0;
+          var tx = pm.text;
+
+          if (/^[-*•]\s+/.test(tx)) {
+            html += lw.addItem('ul', depth, linkify(tx.replace(/^[-*•]\s+/, ''), false), useBullet, useIndent);
+          } else if (isOrderedLineAtDepth(tx, depth)) {
+            html += lw.addItem('ol', depth, linkify(stripOrderedMarker(tx), false), null, useIndent);
           } else {
             closeList();
-            html += '<p>' + linkify(trimmed, false) + '</p>';
+            var pCls = [];
+            if (useIndent > 0) pCls.push('ovn-indent-' + useIndent);
+            if (pm.align && pm.align !== 'left') pCls.push('ovn-p-' + pm.align);
+            var pAttrs = '';
+            if (pCls.length) pAttrs += ' class="' + pCls.join(' ') + '"';
+            if (pm.gap !== null) pAttrs += ' style="--ovn-p-gap:' + pm.gap + 'px;"';
+            html += '<p' + pAttrs + '>' + linkify(tx, false) + '</p>';
           }
         });
         flushTable();
@@ -1126,6 +1258,12 @@
         bodyHtml = renderBody(item.paragraphs, slideshows);
       }
 
+      var bodyStyleAttr = '';
+      if (item.paragraph_spacing != null && item.paragraph_spacing !== '' && !isNaN(Number(item.paragraph_spacing))) {
+        var pGapPx = Math.max(0, Math.min(120, Math.round(Number(item.paragraph_spacing))));
+        bodyStyleAttr = ' style="--ovn-p-gap:' + pGapPx + 'px;"';
+      }
+
       var signoffHtml = (cfg.signoff && item.author)
         ? '<div class="ovn-signoff">\u2014 ' + escapeHtml(item.author) + (item.location ? ', ' + escapeHtml(item.location) : '') + '</div>'
         : '';
@@ -1151,7 +1289,7 @@
             lifespanHtml +
             '<div class="ovn-article-meta">' + escapeHtml(formatItemMeta(cfg, item)) + '</div>' +
             portraitHtml +
-            '<div class="ovn-body">' + bodyHtml + '</div>' +
+            '<div class="ovn-body"' + bodyStyleAttr + '>' + bodyHtml + '</div>' +
             signoffHtml +
             footerHtml +
             extraBottomHtml +
@@ -1224,12 +1362,12 @@
         })
         .filter(function(item) {
           if (!q) return true;
-          return ((item.date_label || '') + ' ' + (item.text || '')).toLowerCase().indexOf(q) !== -1;
+          return ((item.date_label || '') + ' ' + stripMarkdownToPlain([item.text || ''])).toLowerCase().indexOf(q) !== -1;
         });
 
       var filteredStatic = staticEvents.filter(function(item) {
         if (!q) return true;
-        return ((item.label || '') + ' ' + (item.text || '')).toLowerCase().indexOf(q) !== -1;
+        return ((item.label || '') + ' ' + stripMarkdownToPlain([item.text || ''])).toLowerCase().indexOf(q) !== -1;
       });
 
       var totalMatches = activeFlex.length + filteredStatic.length;
@@ -1353,9 +1491,10 @@
 
     function matchesQuery(item, q) {
       if (!q) return true;
+      var bodyPlain = stripMarkdownToPlain(item.paragraphs || []);
       var fields = cfg.isObituary
-        ? [item.name || '', item.lifespan || '', item.location || '', item.date || '', (item.paragraphs || []).join(' ')]
-        : [item.title || '', item.author || '', item.location || '', item.date || '', (item.paragraphs || []).join(' ')];
+        ? [item.name || '', item.lifespan || '', item.location || '', item.date || '', bodyPlain]
+        : [item.title || '', item.author || '', item.location || '', item.date || '', bodyPlain];
       return fields.join(' ').toLowerCase().indexOf(q) !== -1;
     }
 
