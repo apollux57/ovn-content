@@ -2,8 +2,8 @@
    ovn-engine.js — Unified Ogden Valley News Feed, Reader, Flipbook, Events
                    & Unified Site-Wide Search (/apps/search)
    Host via GitHub Pages: https://apollux57.github.io/ovn-content/ovn-engine.js
-   Updated for OVN Publisher v20 (Paragraph Spacing, Alignment, Fonts, Size,
-   Color, Sup/Sub, 8 Bullet Styles, and 0.25in Tab Indentation)
+   Updated for OVN Publisher v22 (Unified Photo Galleries, Paragraph Spacing,
+   Alignment, Fonts, Size, Color, Sup/Sub, 8 Bullet Styles, and 0.25in Tabs)
    ========================================================================== */
 (function() {
   'use strict';
@@ -368,6 +368,26 @@
       searchPlaceholder: 'Search events by date, location, or keyword...',
       emailSubjectPrefix: 'Event: ',
       emailIntro: 'shared a community event with you from The Ogden Valley News:'
+    },
+    galleries: {
+      file: 'ovn-galleries.json',
+      displayName: 'Photo Galleries',
+      group: 'Galleries',
+      kind: 'galleries',
+      hashPrefix: 'gallery:',
+      defaultHomeMax: 6,
+      legacyMaxVar: 'OVN_GALLERIES_MAX_ITEMS',
+      trackArchive: 'Photo Galleries Hub',
+      trackHome: 'Photo Galleries Home',
+      loading: 'Loading Photo Galleries...',
+      empty: 'No photo galleries available at this time.',
+      error: 'No photo galleries available right now.',
+      nounPlural: 'galleries',
+      nounSingular: 'Photo Gallery',
+      backArchive: 'Back to All Photo Galleries',
+      searchPlaceholder: 'Search photo galleries by title, category, or photo caption...',
+      emailSubjectPrefix: 'Photo Gallery: ',
+      emailIntro: 'shared a photo gallery with you from The Ogden Valley News:'
     }
   };
 
@@ -725,7 +745,17 @@
 
   function getItemTitle(cfg, item) {
     if (cfg.kind === 'events') return item._evTitle || item.date_label || item.label || 'Community Event';
+    if (cfg.kind === 'galleries') return item.title || 'Photo Gallery';
     return cfg.isObituary ? (item.name || '') : (item.title || '');
+  }
+
+  function getGalleryCover(item) {
+    if (!item) return '';
+    if (item.cover && String(item.cover).trim()) return String(item.cover).trim();
+    if (Array.isArray(item.photos) && item.photos.length && item.photos[0] && item.photos[0].url) {
+      return String(item.photos[0].url).trim();
+    }
+    return '';
   }
 
   function formatItemMeta(cfg, item) {
@@ -734,6 +764,13 @@
       if (item._evSubLabel) parts.push(item._evSubLabel);
       if (item.date_label) parts.push(item.date_label);
       else if (item.label) parts.push(item.label);
+      return parts.join(' \u2022 ');
+    }
+    if (cfg.kind === 'galleries') {
+      if (item.category) parts.push(item.category);
+      if (item.date) parts.push(item.date);
+      var pCount = Array.isArray(item.photos) ? item.photos.length : 0;
+      parts.push(pCount + (pCount === 1 ? ' photo' : ' photos'));
       return parts.join(' \u2022 ');
     }
     if (cfg.isObituary) {
@@ -772,22 +809,43 @@
       var lb = document.createElement('div');
       lb.className = 'ovn-lightbox';
       lb.innerHTML =
+        (gallery.length > 1 ? '<div class="ovn-lb-counter"></div>' : '') +
         '<button type="button" class="ovn-lb-close" aria-label="Close">&times;</button>' +
         (gallery.length > 1 ? '<button type="button" class="ovn-lb-nav ovn-lb-prev" aria-label="Previous">&#10094;</button>' : '') +
         '<img class="ovn-lb-img" src="" alt="" />' +
         '<div class="ovn-lb-cap"></div>' +
+        '<div class="ovn-lb-credit"></div>' +
         (gallery.length > 1 ? '<button type="button" class="ovn-lb-nav ovn-lb-next" aria-label="Next">&#10095;</button>' : '');
 
       container.appendChild(lb);
       var imgEl = lb.querySelector('.ovn-lb-img');
       var capEl = lb.querySelector('.ovn-lb-cap');
+      var credEl = lb.querySelector('.ovn-lb-credit');
+      var cntEl = lb.querySelector('.ovn-lb-counter');
 
       function show(i) {
         idx = (i + gallery.length) % gallery.length;
-        imgEl.src = gallery[idx].url;
-        capEl.textContent = gallery[idx].caption || '';
+        var g = gallery[idx] || {};
+        imgEl.src = g.url || '';
+        imgEl.alt = g.caption || '';
+        capEl.textContent = g.caption || '';
+        capEl.style.display = g.caption ? 'block' : 'none';
+        credEl.textContent = g.credit || '';
+        credEl.style.display = g.credit ? 'block' : 'none';
+        if (cntEl) cntEl.textContent = (idx + 1) + ' / ' + gallery.length;
       }
       show(idx);
+
+      var touchStartX = null;
+      lb.addEventListener('touchstart', function(e) {
+        if (e.touches && e.touches.length === 1) touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      lb.addEventListener('touchend', function(e) {
+        if (touchStartX === null || gallery.length <= 1 || !e.changedTouches || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) > 45) show(dx < 0 ? idx + 1 : idx - 1);
+      }, { passive: true });
 
       function close() { lb.remove(); document.removeEventListener('keydown', onKey); }
       function onKey(e) {
@@ -1254,6 +1312,32 @@
       if (cfg.kind === 'events') {
         bodyHtml = '<div class="ovn-event-item" style="border-bottom:none;">' + renderEventText(item.text || '') + '</div>';
         extraBottomHtml = '<a class="ovn-event-link-btn" href="/events.html">View Full Calendar of Events &rarr;</a>';
+      } else if (cfg.kind === 'galleries') {
+        var gPhotos = Array.isArray(item.photos) ? item.photos.filter(function(p) { return p && p.url; }) : [];
+        var descHtml = item.description
+          ? '<p class="ovn-gal-desc">' + linkify(item.description, false) + '</p>'
+          : '';
+        if (!gPhotos.length) {
+          bodyHtml = descHtml + '<div class="ovn-status">No photos in this gallery yet.</div>';
+        } else {
+          var tilesHtml = gPhotos.map(function(ph) {
+            var pIdx = currentGallery.length;
+            currentGallery.push({ url: ph.url, caption: ph.caption || '', credit: ph.credit || '' });
+            var hasMeta = Boolean((ph.caption && ph.caption.trim()) || (ph.credit && ph.credit.trim()));
+            return '<figure class="ovn-gal-tile" data-lb-idx="' + pIdx + '">' +
+                     '<div class="ovn-gal-tile-imgwrap">' +
+                       '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || title) + '" loading="lazy" />' +
+                     '</div>' +
+                     (hasMeta
+                       ? '<figcaption class="ovn-gal-tile-cap">' +
+                           (ph.caption ? escapeHtml(ph.caption) : '') +
+                           (ph.credit ? '<span class="ovn-gal-tile-credit">' + escapeHtml(ph.credit) + '</span>' : '') +
+                         '</figcaption>'
+                       : '') +
+                   '</figure>';
+          }).join('');
+          bodyHtml = descHtml + '<div class="ovn-gal-photo-grid">' + tilesHtml + '</div>';
+        }
       } else {
         bodyHtml = renderBody(item.paragraphs, slideshows);
       }
@@ -1300,8 +1384,8 @@
       document.body.style.overflow = 'hidden';
       overlay.scrollTop = 0;
 
-      overlay.querySelectorAll('img[data-lb-idx]').forEach(function(img) {
-        img.addEventListener('click', function() {
+      overlay.querySelectorAll('img[data-lb-idx], .ovn-gal-tile[data-lb-idx]').forEach(function(el) {
+        el.addEventListener('click', function() {
           openLightbox(currentGallery, parseInt(this.getAttribute('data-lb-idx'), 10));
         });
       });
@@ -1470,6 +1554,245 @@
       .catch(function() {
         container.innerHTML = '<div class="ovn-status">' + escapeHtml(isHome ? cfg.errorHome : cfg.errorArchive) + '</div>';
       });
+  }
+
+  /* ---------- Unified Photo Galleries Hub Mount ---------- */
+  function mountGalleries(container, sectionKey, cfg, mode, maxItems, hasSearch, singleGalleryId) {
+    var isHome = (mode === 'home');
+    var hashPrefix = cfg.hashPrefix || 'gallery:';
+    var jsonUrl = REPO_BASE + cfg.file + '?v=' + new Date().getTime();
+
+    container.classList.add('ovn-sec-' + sectionKey);
+    container.classList.add('ovn-kind-galleries');
+    container.classList.add(isHome ? 'ovn-mode-home' : 'ovn-mode-archive');
+    container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.loading) + '</div>';
+
+    var reader = createReaderController(container);
+    var galleriesData = [];
+    var currentQuery = '';
+    var activeCategory = 'All';
+    var hubRendered = false;
+
+    function matchesQuery(gal, q) {
+      if (!q) return true;
+      var photoText = (gal.photos || []).map(function(p) {
+        return ((p && p.caption) || '') + ' ' + ((p && p.credit) || '');
+      }).join(' ');
+      var hay = [gal.title || '', gal.category || '', gal.date || '', gal.description || '', photoText].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    }
+
+    function buildGalleryCardHtml(gal) {
+      var coverUrl = getGalleryCover(gal);
+      var count = Array.isArray(gal.photos) ? gal.photos.length : 0;
+      var coverHtml = coverUrl
+        ? '<img src="' + escapeHtml(coverUrl) + '" alt="' + escapeHtml(gal.title || 'Photo Gallery') + '" loading="lazy" />'
+        : '<div class="ovn-gal-cover-empty">No photos yet</div>';
+      var catBadge = gal.category
+        ? '<span class="ovn-gal-cat-badge">' + escapeHtml(gal.category) + '</span>'
+        : '';
+      var descTxt = (gal.description || '').trim();
+      if (descTxt.length > 130) descTxt = descTxt.slice(0, 130).trim() + '...';
+
+      return '<div class="ovn-gal-card" data-id="' + escapeHtml(gal.id) + '">' +
+               '<div class="ovn-gal-cover-wrap">' +
+                 coverHtml +
+                 catBadge +
+                 '<span class="ovn-gal-count-badge">' + count + (count === 1 ? ' photo' : ' photos') + '</span>' +
+               '</div>' +
+               '<div class="ovn-gal-card-body">' +
+                 '<h2 class="ovn-gal-card-title">' + escapeHtml(gal.title || 'Untitled Gallery') + '</h2>' +
+                 (gal.date ? '<div class="ovn-gal-card-meta">' + escapeHtml(gal.date) + '</div>' : '') +
+                 (descTxt ? '<p class="ovn-gal-card-desc">' + escapeHtml(descTxt) + '</p>' : '') +
+               '</div>' +
+             '</div>';
+    }
+
+    function renderHubCards() {
+      var resultsEl = container.querySelector('.ovn-gal-results');
+      var pillsEl = container.querySelector('.ovn-gal-pills-slot');
+      var countEl = container.querySelector('.ovn-search-count');
+      var clearBtn = container.querySelector('.ovn-search-clear');
+      if (!resultsEl) return;
+
+      var q = hasSearch ? currentQuery.trim().toLowerCase() : '';
+      if (clearBtn) clearBtn.style.display = q ? 'inline-block' : 'none';
+
+      var queryMatched = q ? galleriesData.filter(function(g) { return matchesQuery(g, q); }) : galleriesData;
+
+      // Category pills (only in archive/hub mode when 2+ categories exist)
+      if (pillsEl) {
+        if (!isHome) {
+          var catCounts = {};
+          var catOrder = [];
+          queryMatched.forEach(function(g) {
+            var c = (g.category || 'Community').trim();
+            if (!catCounts[c]) catOrder.push(c);
+            catCounts[c] = (catCounts[c] || 0) + 1;
+          });
+          if (catOrder.length > 1) {
+            if (activeCategory !== 'All' && !catCounts[activeCategory]) activeCategory = 'All';
+            pillsEl.innerHTML =
+              '<div class="ovn-gal-pills">' +
+                '<button type="button" class="ovn-gal-pill' + (activeCategory === 'All' ? ' active' : '') + '" data-cat="All">All (' + queryMatched.length + ')</button>' +
+                catOrder.map(function(c) {
+                  return '<button type="button" class="ovn-gal-pill' + (activeCategory === c ? ' active' : '') + '" data-cat="' + escapeHtml(c) + '">' + escapeHtml(c) + ' (' + catCounts[c] + ')</button>';
+                }).join('') +
+              '</div>';
+            pillsEl.querySelectorAll('.ovn-gal-pill').forEach(function(btn) {
+              btn.addEventListener('click', function() {
+                activeCategory = this.getAttribute('data-cat');
+                renderHubCards();
+              });
+            });
+          } else {
+            pillsEl.innerHTML = '';
+            activeCategory = 'All';
+          }
+        } else {
+          pillsEl.innerHTML = '';
+        }
+      }
+
+      var filtered = activeCategory === 'All'
+        ? queryMatched
+        : queryMatched.filter(function(g) { return ((g.category || 'Community').trim() === activeCategory); });
+
+      if (isHome) filtered = filtered.slice(0, maxItems);
+
+      if (countEl) countEl.textContent = q ? 'Showing ' + filtered.length + ' matching gallery(s)' : '';
+      if (!filtered.length) {
+        resultsEl.innerHTML = '<div class="ovn-status">' + (q ? ('No photo galleries match "' + escapeHtml(currentQuery.trim()) + '".') : escapeHtml(cfg.empty)) + '</div>';
+        return;
+      }
+
+      resultsEl.innerHTML = '<div class="ovn-gal-hub-grid">' + filtered.map(buildGalleryCardHtml).join('') + '</div>';
+      resultsEl.querySelectorAll('.ovn-gal-card').forEach(function(card) {
+        card.addEventListener('click', function() {
+          window.location.hash = encodeURIComponent(hashPrefix + this.getAttribute('data-id'));
+        });
+      });
+    }
+
+    function renderHub() {
+      if (hubRendered) return;
+      if (!galleriesData.length) {
+        container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.empty) + '</div>';
+        return;
+      }
+      var searchBoxHtml = (!isHome && hasSearch)
+        ? ('<div class="ovn-search-wrap">' +
+             '<div class="ovn-search-row">' +
+               '<input type="search" class="ovn-search-input" placeholder="' + escapeHtml(cfg.searchPlaceholder) + '" aria-label="Search photo galleries" />' +
+               '<button type="button" class="ovn-search-clear">Clear</button>' +
+             '</div>' +
+             '<div class="ovn-search-count"></div>' +
+           '</div>')
+        : '';
+      container.innerHTML = searchBoxHtml + '<div class="ovn-gal-pills-slot"></div><div class="ovn-gal-results"></div>';
+      hubRendered = true;
+      if (!isHome && hasSearch) {
+        var input = container.querySelector('.ovn-search-input');
+        var clearBtn = container.querySelector('.ovn-search-clear');
+        input.value = currentQuery;
+        input.addEventListener('input', function() { currentQuery = this.value; renderHubCards(); });
+        clearBtn.addEventListener('click', function() { currentQuery = ''; input.value = ''; renderHubCards(); input.focus(); });
+      }
+      renderHubCards();
+    }
+
+    function renderSingleEmbedded(galId) {
+      var gal = galleriesData.find(function(x) { return x.id === galId; });
+      if (!gal) {
+        container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.empty) + '</div>';
+        return;
+      }
+      var gPhotos = Array.isArray(gal.photos) ? gal.photos.filter(function(p) { return p && p.url; }) : [];
+      var galleryItems = gPhotos.map(function(p) { return { url: p.url, caption: p.caption || '', credit: p.credit || '' }; });
+      var descHtml = gal.description ? '<p class="ovn-gal-desc">' + linkify(gal.description, false) + '</p>' : '';
+      var tilesHtml = gPhotos.map(function(ph, idx) {
+        var hasMeta = Boolean((ph.caption && ph.caption.trim()) || (ph.credit && ph.credit.trim()));
+        return '<figure class="ovn-gal-tile" data-lb-idx="' + idx + '">' +
+                 '<div class="ovn-gal-tile-imgwrap"><img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || gal.title || '') + '" loading="lazy" /></div>' +
+                 (hasMeta ? '<figcaption class="ovn-gal-tile-cap">' + (ph.caption ? escapeHtml(ph.caption) : '') + (ph.credit ? '<span class="ovn-gal-tile-credit">' + escapeHtml(ph.credit) + '</span>' : '') + '</figcaption>' : '') +
+               '</figure>';
+      }).join('');
+      container.innerHTML = descHtml + (gPhotos.length ? ('<div class="ovn-gal-photo-grid">' + tilesHtml + '</div>') : '<div class="ovn-status">No photos in this gallery yet.</div>');
+      var inlineLb = createReaderController(container);
+      container.querySelectorAll('.ovn-gal-tile[data-lb-idx]').forEach(function(tile) {
+        tile.addEventListener('click', function() {
+          var idx = parseInt(this.getAttribute('data-lb-idx'), 10);
+          var existing = container.querySelector('.ovn-lightbox');
+          if (existing) existing.remove();
+          // Reuse reader lightbox by opening a lightweight overlay
+          var lb = document.createElement('div');
+          lb.className = 'ovn-lightbox';
+          lb.innerHTML =
+            (galleryItems.length > 1 ? '<div class="ovn-lb-counter"></div>' : '') +
+            '<button type="button" class="ovn-lb-close" aria-label="Close">&times;</button>' +
+            (galleryItems.length > 1 ? '<button type="button" class="ovn-lb-nav ovn-lb-prev" aria-label="Previous">&#10094;</button>' : '') +
+            '<img class="ovn-lb-img" src="" alt="" />' +
+            '<div class="ovn-lb-cap"></div><div class="ovn-lb-credit"></div>' +
+            (galleryItems.length > 1 ? '<button type="button" class="ovn-lb-nav ovn-lb-next" aria-label="Next">&#10095;</button>' : '');
+          container.appendChild(lb);
+          var imgEl = lb.querySelector('.ovn-lb-img'), capEl = lb.querySelector('.ovn-lb-cap'), credEl = lb.querySelector('.ovn-lb-credit'), cntEl = lb.querySelector('.ovn-lb-counter');
+          function show(n) {
+            idx = (n + galleryItems.length) % galleryItems.length;
+            var g = galleryItems[idx] || {};
+            imgEl.src = g.url || ''; capEl.textContent = g.caption || ''; capEl.style.display = g.caption ? 'block' : 'none';
+            credEl.textContent = g.credit || ''; credEl.style.display = g.credit ? 'block' : 'none';
+            if (cntEl) cntEl.textContent = (idx + 1) + ' / ' + galleryItems.length;
+          }
+          show(idx);
+          function closeLb() { lb.remove(); document.removeEventListener('keydown', onK); }
+          function onK(e) { if (e.key === 'Escape') closeLb(); if (e.key === 'ArrowLeft' && galleryItems.length > 1) show(idx - 1); if (e.key === 'ArrowRight' && galleryItems.length > 1) show(idx + 1); }
+          lb.querySelector('.ovn-lb-close').addEventListener('click', closeLb);
+          lb.addEventListener('click', function(e) { if (e.target === lb) closeLb(); });
+          if (galleryItems.length > 1) {
+            lb.querySelector('.ovn-lb-prev').addEventListener('click', function() { show(idx - 1); });
+            lb.querySelector('.ovn-lb-next').addEventListener('click', function() { show(idx + 1); });
+          }
+          document.addEventListener('keydown', onK);
+        });
+      });
+    }
+
+    function openGallery(id) {
+      renderHub();
+      var item = galleriesData.find(function(x) { return x.id === id; });
+      if (!item) { reader.close(); return; }
+      reader.openItem(cfg, item, {
+        trackSource: isHome ? cfg.trackHome : cfg.trackArchive,
+        backLabel: isHome ? 'Back' : cfg.backArchive,
+        sectionBadge: item.category ? (item.category + ' Gallery') : '',
+        onClose: function() {
+          history.pushState('', document.title, window.location.pathname + window.location.search);
+        }
+      });
+    }
+
+    function handleRoute() {
+      if (singleGalleryId) {
+        renderSingleEmbedded(singleGalleryId);
+        return;
+      }
+      var hash = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+      if (hash && hash.indexOf(hashPrefix) === 0) {
+        openGallery(hash.slice(hashPrefix.length));
+      } else if (!isHome && hash && !hasAnyKnownPrefix(hash)) {
+        openGallery(hash);
+      } else {
+        reader.close();
+        renderHub();
+      }
+    }
+
+    window.addEventListener('hashchange', handleRoute);
+
+    fetch(jsonUrl)
+      .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(function(data) { galleriesData = Array.isArray(data) ? data : []; handleRoute(); })
+      .catch(function() { container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.error) + '</div>'; });
   }
 
   /* ---------- Standard / Obituary / History Feed Mount ---------- */
@@ -1788,6 +2111,47 @@
         return;
       }
 
+      if (cfg.kind === 'galleries') {
+        if (!Array.isArray(raw)) return;
+        raw.forEach(function(item, idx) {
+          if (!item || typeof item !== 'object') return;
+          var title = getItemTitle(cfg, item);
+          var photos = Array.isArray(item.photos) ? item.photos : [];
+          var photoTexts = photos.map(function(p) {
+            return ((p && p.caption) || '') + ' ' + ((p && p.credit) || '');
+          }).join(' ');
+          var descPlain = String(item.description || '');
+          var haystack = (title + ' ' + (item.category || '') + ' ' + (item.date || '') + ' ' + descPlain + ' ' + photoTexts + ' ' + cfg.displayName).toLowerCase();
+          for (var i = 0; i < terms.length; i++) {
+            if (haystack.indexOf(terms[i]) === -1) return;
+          }
+          var tLow = title.toLowerCase();
+          var bLow = (descPlain + ' ' + photoTexts).toLowerCase();
+          var score = 0;
+          if (tLow.indexOf(qNorm) !== -1) score += 100;
+          if (terms.every(function(t) { return tLow.indexOf(t) !== -1; })) score += 50;
+          if (bLow.indexOf(qNorm) !== -1) score += 25;
+          terms.forEach(function(t) {
+            if (tLow.indexOf(t) !== -1) score += 15;
+            if (bLow.indexOf(t) !== -1) score += 5;
+          });
+          score -= idx * 0.01;
+          var itemWithThumb = Object.assign({}, item, { image: getGalleryCover(item) });
+          matches.push({
+            secKey: secKey,
+            cfg: cfg,
+            group: cfg.group,
+            badge: item.category ? ('Gallery: ' + item.category) : cfg.displayName,
+            item: itemWithThumb,
+            title: title,
+            meta: formatItemMeta(cfg, item),
+            snippet: buildContextSnippet(descPlain || photoTexts, terms),
+            score: score
+          });
+        });
+        return;
+      }
+
       if (!Array.isArray(raw)) return;
       raw.forEach(function(item, idx) {
         if (!item || typeof item !== 'object') return;
@@ -2037,7 +2401,7 @@
         : (allMatches.length + (allMatches.length === 1 ? ' match' : ' matches') + ' for "' + query + '"');
 
       // Group counts for filter pills
-      var groupOrder = ['Articles', 'City', 'County', 'State', 'Nation', 'Opinion', 'History', 'Obituaries', 'Events'];
+      var groupOrder = ['Articles', 'City', 'County', 'State', 'Nation', 'Opinion', 'History', 'Obituaries', 'Events', 'Galleries'];
       var groupCounts = {};
       allMatches.forEach(function(m) {
         groupCounts[m.group] = (groupCounts[m.group] || 0) + 1;
@@ -2182,6 +2546,12 @@
 
     if (cfg.kind === 'events') {
       mountEvents(el, cfg, mode, maxItems, hasSearch);
+      return;
+    }
+
+    if (cfg.kind === 'galleries') {
+      var singleGal = (el.getAttribute('data-gallery') || '').trim();
+      mountGalleries(el, sectionKey, cfg, mode, maxItems, hasSearch, singleGal);
       return;
     }
 
