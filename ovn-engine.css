@@ -1,6 +1,8 @@
 /* ==========================================================================
    ovn-engine.css — Unified Ogden Valley News Feed, Reader, Flipbook & Events
    Host via GitHub Pages: https://apollux57.github.io/ovn-content/ovn-engine.css
+   Updated for OVN Publisher v20 (Paragraph Spacing, Alignment, Fonts, Colors,
+   Sup/Sub, 8 Bullet Styles, and 0.25in Tab Indentation)
    ========================================================================== */
 
 /* Weebly Editor Placeholders — hidden immediately on live site before first paint */
@@ -236,41 +238,99 @@
   cursor: zoom-in;
 }
 
-/* Article Body, Lists & Sub-Bullets */
+/* Article Body, Paragraph Spacing, Alignment, Indents, Sup/Sub & Lists */
 .ovn-feed .ovn-body p {
-  margin: 0 0 8px 0 !important;
+  margin-top: 0 !important;
+  margin-right: 0 !important;
+  margin-bottom: var(--ovn-p-gap, 8px) !important;
+  margin-left: 0;
   padding: 0 !important;
   font-size: 18px !important;
   line-height: 1.25 !important;
 }
-.ovn-feed .ovn-body ul {
-  margin: 0 0 10px 0 !important;
-  padding-left: 24px !important;
-  font-size: 18px !important;
-  line-height: 1.25 !important;
-}
-.ovn-feed .ovn-body ul ul {
-  margin: 3px 0 4px 0 !important;
-  padding-left: 24px !important;
-  list-style-type: circle;
-}
+.ovn-feed .ovn-body ul,
 .ovn-feed .ovn-body ol {
-  margin: 0 0 10px 0 !important;
-  padding-left: 28px !important;
+  margin-top: 0 !important;
+  margin-right: 0 !important;
+  margin-bottom: 10px !important;
+  margin-left: 0;
+  padding-left: 0.25in !important;
   font-size: 18px !important;
   line-height: 1.25 !important;
-  list-style-type: decimal;
 }
-.ovn-feed .ovn-body ol ol {
-  margin: 3px 0 4px 0 !important;
-  padding-left: 26px !important;
-  list-style-type: lower-alpha;
+.ovn-feed .ovn-body ul ul,
+.ovn-feed .ovn-body ol ol,
+.ovn-feed .ovn-body ul ol,
+.ovn-feed .ovn-body ol ul {
+  margin-top: 3px !important;
+  margin-right: 0 !important;
+  margin-bottom: 4px !important;
+  margin-left: 0;
+  padding-left: 0.25in !important;
 }
+.ovn-feed .ovn-body ul { list-style-type: disc; }
+.ovn-feed .ovn-body ul ul { list-style-type: circle; }
+.ovn-feed .ovn-body ul ul ul { list-style-type: square; }
+.ovn-feed .ovn-body ol { list-style-type: decimal; }
+.ovn-feed .ovn-body ol ol { list-style-type: lower-alpha; }
+.ovn-feed .ovn-body ol ol ol { list-style-type: lower-roman; }
+.ovn-feed .ovn-body ol ol ol ol { list-style-type: decimal; }
 .ovn-feed .ovn-body li {
   margin: 0 0 3px 0 !important;
   padding: 0 !important;
   line-height: 1.25 !important;
 }
+
+/* Superscript & Subscript */
+.ovn-feed sup,
+.ovn-feed sub {
+  font-size: 0.72em !important;
+  line-height: 0 !important;
+  position: relative !important;
+  vertical-align: baseline !important;
+}
+.ovn-feed sup { top: -0.45em !important; }
+.ovn-feed sub { bottom: -0.22em !important; }
+
+/* Paragraph Alignment Classes (Left, Center, Right, Justify) */
+.ovn-feed .ovn-p-left { text-align: left !important; }
+.ovn-feed .ovn-p-center { text-align: center !important; }
+.ovn-feed .ovn-p-right { text-align: right !important; }
+.ovn-feed .ovn-p-justify { text-align: justify !important; }
+
+/* 0.25in Tab Indentation Increments (Paragraphs & Lists, up to 3.00in) */
+.ovn-feed .ovn-indent-1 { margin-left: 0.25in !important; }
+.ovn-feed .ovn-indent-2 { margin-left: 0.5in !important; }
+.ovn-feed .ovn-indent-3 { margin-left: 0.75in !important; }
+.ovn-feed .ovn-indent-4 { margin-left: 1in !important; }
+.ovn-feed .ovn-indent-5 { margin-left: 1.25in !important; }
+.ovn-feed .ovn-indent-6 { margin-left: 1.5in !important; }
+.ovn-feed .ovn-indent-7 { margin-left: 1.75in !important; }
+.ovn-feed .ovn-indent-8 { margin-left: 2in !important; }
+.ovn-feed .ovn-indent-9 { margin-left: 2.25in !important; }
+.ovn-feed .ovn-indent-10 { margin-left: 2.5in !important; }
+.ovn-feed .ovn-indent-11 { margin-left: 2.75in !important; }
+.ovn-feed .ovn-indent-12 { margin-left: 3in !important; }
+
+/* 8 Bullet Style Choices (Articles & Events) */
+.ovn-feed ul.ovn-b-disc { list-style-type: disc !important; }
+.ovn-feed ul.ovn-b-circle { list-style-type: circle !important; }
+.ovn-feed ul.ovn-b-square { list-style-type: square !important; }
+.ovn-feed ul.ovn-b-dash,
+.ovn-feed ul.ovn-b-diamond,
+.ovn-feed ul.ovn-b-arrow,
+.ovn-feed ul.ovn-b-check,
+.ovn-feed ul.ovn-b-star { list-style-type: none !important; }
+.ovn-feed ul.ovn-b-dash > li,
+.ovn-feed ul.ovn-b-diamond > li,
+.ovn-feed ul.ovn-b-arrow > li,
+.ovn-feed ul.ovn-b-check > li,
+.ovn-feed ul.ovn-b-star > li { position: relative; }
+.ovn-feed ul.ovn-b-dash > li::before { content: "\2013"; position: absolute; left: -0.18in; font-weight: 600; }
+.ovn-feed ul.ovn-b-diamond > li::before { content: "\25C6"; position: absolute; left: -0.18in; font-size: 0.72em; top: 0.16em; }
+.ovn-feed ul.ovn-b-arrow > li::before { content: "\25B8"; position: absolute; left: -0.18in; font-size: 0.9em; top: 0.04em; }
+.ovn-feed ul.ovn-b-check > li::before { content: "\2713"; position: absolute; left: -0.19in; font-weight: 700; font-size: 0.9em; }
+.ovn-feed ul.ovn-b-star > li::before { content: "\2605"; position: absolute; left: -0.19in; font-size: 0.78em; top: 0.1em; }
 
 /* Shrink-to-Fit Markdown Tables */
 .ovn-feed .ovn-table-wrap {
@@ -603,29 +663,33 @@
   font-size: 15px;
   font-style: italic;
 }
-.ovn-feed .ovn-event-item ul {
-  margin: 6px 0 8px 0 !important;
-  padding-left: 24px !important;
-  font-size: 18px !important;
-  line-height: 1.3 !important;
-}
-.ovn-feed .ovn-event-item ul ul {
-  margin: 3px 0 4px 0 !important;
-  padding-left: 24px !important;
-  list-style-type: circle;
-}
+.ovn-feed .ovn-event-item ul,
 .ovn-feed .ovn-event-item ol {
-  margin: 6px 0 8px 0 !important;
-  padding-left: 28px !important;
+  margin-top: 6px !important;
+  margin-right: 0 !important;
+  margin-bottom: 8px !important;
+  margin-left: 0;
+  padding-left: 0.25in !important;
   font-size: 18px !important;
   line-height: 1.3 !important;
-  list-style-type: decimal;
 }
-.ovn-feed .ovn-event-item ol ol {
-  margin: 3px 0 4px 0 !important;
-  padding-left: 26px !important;
-  list-style-type: lower-alpha;
+.ovn-feed .ovn-event-item ul ul,
+.ovn-feed .ovn-event-item ol ol,
+.ovn-feed .ovn-event-item ul ol,
+.ovn-feed .ovn-event-item ol ul {
+  margin-top: 3px !important;
+  margin-right: 0 !important;
+  margin-bottom: 4px !important;
+  margin-left: 0;
+  padding-left: 0.25in !important;
 }
+.ovn-feed .ovn-event-item ul { list-style-type: disc; }
+.ovn-feed .ovn-event-item ul ul { list-style-type: circle; }
+.ovn-feed .ovn-event-item ul ul ul { list-style-type: square; }
+.ovn-feed .ovn-event-item ol { list-style-type: decimal; }
+.ovn-feed .ovn-event-item ol ol { list-style-type: lower-alpha; }
+.ovn-feed .ovn-event-item ol ol ol { list-style-type: lower-roman; }
+.ovn-feed .ovn-event-item ol ol ol ol { list-style-type: decimal; }
 .ovn-feed .ovn-event-item li {
   margin: 0 0 3px 0 !important;
   padding: 0 !important;
