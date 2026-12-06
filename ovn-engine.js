@@ -749,13 +749,144 @@
     return cfg.isObituary ? (item.name || '') : (item.title || '');
   }
 
+  function isGallerySectionItem(p) {
+    return Boolean(p && p.type === 'section');
+  }
+
+  function countGalleryPhotos(photos) {
+    if (!Array.isArray(photos)) return 0;
+    var n = 0;
+    for (var i = 0; i < photos.length; i++) {
+      if (photos[i] && !isGallerySectionItem(photos[i]) && photos[i].url) n++;
+    }
+    return n;
+  }
+
   function getGalleryCover(item) {
     if (!item) return '';
     if (item.cover && String(item.cover).trim()) return String(item.cover).trim();
-    if (Array.isArray(item.photos) && item.photos.length && item.photos[0] && item.photos[0].url) {
-      return String(item.photos[0].url).trim();
+    if (Array.isArray(item.photos)) {
+      for (var i = 0; i < item.photos.length; i++) {
+        var p = item.photos[i];
+        if (p && !isGallerySectionItem(p) && p.url) return String(p.url).trim();
+      }
     }
     return '';
+  }
+
+  function buildGalleryBodyHtml(item, title, galleryOut, uidPrefix) {
+    var rawEntries = Array.isArray(item.photos) ? item.photos : [];
+    var descHtml = item.description
+      ? '<p class="ovn-gal-desc">' + linkify(item.description, false) + '</p>'
+      : '';
+
+    // Group entries into sections: [{ title: string|null, anchorId: string, photos: [...] }]
+    var groups = [];
+    var curGroup = { title: null, anchorId: '', photos: [] };
+    var secIdx = 0;
+
+    rawEntries.forEach(function(entry) {
+      if (!entry || typeof entry !== 'object') return;
+      if (isGallerySectionItem(entry)) {
+        var st = String(entry.title || '').trim();
+        if (st) {
+          if (curGroup.title !== null || curGroup.photos.length > 0) groups.push(curGroup);
+          secIdx++;
+          curGroup = { title: st, anchorId: (uidPrefix || 'gsec') + '-' + secIdx, photos: [] };
+        }
+        return;
+      }
+      if (entry.url && String(entry.url).trim()) {
+        curGroup.photos.push(entry);
+      }
+    });
+    if (curGroup.title !== null || curGroup.photos.length > 0) groups.push(curGroup);
+
+    var totalReal = groups.reduce(function(s, g) { return s + g.photos.length; }, 0);
+    if (!totalReal) {
+      return descHtml + '<div class="ovn-status">No photos in this gallery yet.</div>';
+    }
+
+    var namedGroups = groups.filter(function(g) { return g.title && g.photos.length > 0; });
+    var jumpHtml = '';
+    if (namedGroups.length >= 2) {
+      jumpHtml =
+        '<div class="ovn-gal-jump-bar">' +
+          '<span class="ovn-gal-jump-lbl">Jump to:</span>' +
+          namedGroups.map(function(g) {
+            return '<button type="button" class="ovn-gal-jump-pill" data-jump-target="' + escapeHtml(g.anchorId) + '">' +
+              escapeHtml(g.title) + ' (' + g.photos.length + ')' +
+            '</button>';
+          }).join('') +
+        '</div>';
+    }
+
+    var bodyParts = [];
+    groups.forEach(function(g, gi) {
+      if (!g.photos.length) return;
+      if (g.title) {
+        bodyParts.push(
+          '<div class="ovn-gal-sec-heading" id="' + escapeHtml(g.anchorId) + '">' +
+            '<span class="ovn-gal-sec-title">' + escapeHtml(g.title) + '</span>' +
+            '<span class="ovn-gal-sec-right">' +
+              '<span class="ovn-gal-sec-count">' + g.photos.length + (g.photos.length === 1 ? ' photo' : ' photos') + '</span>' +
+              (gi > 0 ? '<button type="button" class="ovn-gal-sec-top" data-jump-top="1">&uarr; Top</button>' : '') +
+            '</span>' +
+          '</div>'
+        );
+      }
+      var tilesHtml = g.photos.map(function(ph) {
+        var pIdx = galleryOut.length;
+        var capStr = ph.caption || '';
+        var credStr = ph.credit || '';
+        if (g.title && !credStr) {
+          credStr = g.title;
+        }
+        galleryOut.push({ url: ph.url, caption: capStr, credit: credStr });
+        var hasMeta = Boolean((capStr && capStr.trim()) || (ph.credit && ph.credit.trim()));
+        return '<figure class="ovn-gal-tile" data-lb-idx="' + pIdx + '">' +
+                 '<div class="ovn-gal-tile-imgwrap">' +
+                   '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(capStr || g.title || title) + '" loading="lazy" />' +
+                 '</div>' +
+                 (hasMeta
+                   ? '<figcaption class="ovn-gal-tile-cap">' +
+                       (capStr ? escapeHtml(capStr) : '') +
+                       (ph.credit ? '<span class="ovn-gal-tile-credit">' + escapeHtml(ph.credit) + '</span>' : '') +
+                     '</figcaption>'
+                   : '') +
+               '</figure>';
+      }).join('');
+      bodyParts.push('<div class="ovn-gal-photo-grid">' + tilesHtml + '</div>');
+    });
+
+    return descHtml + jumpHtml + bodyParts.join('');
+  }
+
+  function wireGalleryJumpButtons(rootEl, scrollContainer) {
+    rootEl.querySelectorAll('.ovn-gal-jump-pill[data-jump-target]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var tid = this.getAttribute('data-jump-target');
+        var target = rootEl.querySelector('#' + tid);
+        if (!target) return;
+        if (scrollContainer && scrollContainer !== window) {
+          var topOff = target.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top + scrollContainer.scrollTop - 16;
+          scrollContainer.scrollTo({ top: Math.max(0, topOff), behavior: 'smooth' });
+        } else {
+          var y = target.getBoundingClientRect().top + window.pageYOffset - EVENTS_SCROLL_OFFSET;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      });
+    });
+    rootEl.querySelectorAll('.ovn-gal-sec-top[data-jump-top]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        if (scrollContainer && scrollContainer !== window) {
+          scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          var y = rootEl.getBoundingClientRect().top + window.pageYOffset - EVENTS_SCROLL_OFFSET;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      });
+    });
   }
 
   function formatItemMeta(cfg, item) {
@@ -769,7 +900,7 @@
     if (cfg.kind === 'galleries') {
       if (item.category) parts.push(item.category);
       if (item.date) parts.push(item.date);
-      var pCount = Array.isArray(item.photos) ? item.photos.length : 0;
+      var pCount = countGalleryPhotos(item.photos);
       parts.push(pCount + (pCount === 1 ? ' photo' : ' photos'));
       return parts.join(' \u2022 ');
     }
@@ -1313,31 +1444,7 @@
         bodyHtml = '<div class="ovn-event-item" style="border-bottom:none;">' + renderEventText(item.text || '') + '</div>';
         extraBottomHtml = '<a class="ovn-event-link-btn" href="/events.html">View Full Calendar of Events &rarr;</a>';
       } else if (cfg.kind === 'galleries') {
-        var gPhotos = Array.isArray(item.photos) ? item.photos.filter(function(p) { return p && p.url; }) : [];
-        var descHtml = item.description
-          ? '<p class="ovn-gal-desc">' + linkify(item.description, false) + '</p>'
-          : '';
-        if (!gPhotos.length) {
-          bodyHtml = descHtml + '<div class="ovn-status">No photos in this gallery yet.</div>';
-        } else {
-          var tilesHtml = gPhotos.map(function(ph) {
-            var pIdx = currentGallery.length;
-            currentGallery.push({ url: ph.url, caption: ph.caption || '', credit: ph.credit || '' });
-            var hasMeta = Boolean((ph.caption && ph.caption.trim()) || (ph.credit && ph.credit.trim()));
-            return '<figure class="ovn-gal-tile" data-lb-idx="' + pIdx + '">' +
-                     '<div class="ovn-gal-tile-imgwrap">' +
-                       '<img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || title) + '" loading="lazy" />' +
-                     '</div>' +
-                     (hasMeta
-                       ? '<figcaption class="ovn-gal-tile-cap">' +
-                           (ph.caption ? escapeHtml(ph.caption) : '') +
-                           (ph.credit ? '<span class="ovn-gal-tile-credit">' + escapeHtml(ph.credit) + '</span>' : '') +
-                         '</figcaption>'
-                       : '') +
-                   '</figure>';
-          }).join('');
-          bodyHtml = descHtml + '<div class="ovn-gal-photo-grid">' + tilesHtml + '</div>';
-        }
+        bodyHtml = buildGalleryBodyHtml(item, title, currentGallery, 'ovn-gsec');
       } else {
         bodyHtml = renderBody(item.paragraphs, slideshows);
       }
@@ -1389,6 +1496,7 @@
           openLightbox(currentGallery, parseInt(this.getAttribute('data-lb-idx'), 10));
         });
       });
+      wireGalleryJumpButtons(overlay, overlay);
 
       initSlideshows(overlay, slideshows);
 
@@ -1576,7 +1684,7 @@
     function matchesQuery(gal, q) {
       if (!q) return true;
       var photoText = (gal.photos || []).map(function(p) {
-        return ((p && p.caption) || '') + ' ' + ((p && p.credit) || '');
+        return ((p && p.title) || '') + ' ' + ((p && p.caption) || '') + ' ' + ((p && p.credit) || '');
       }).join(' ');
       var hay = [gal.title || '', gal.category || '', gal.date || '', gal.description || '', photoText].join(' ').toLowerCase();
       return hay.indexOf(q) !== -1;
@@ -1584,7 +1692,7 @@
 
     function buildGalleryCardHtml(gal) {
       var coverUrl = getGalleryCover(gal);
-      var count = Array.isArray(gal.photos) ? gal.photos.length : 0;
+      var count = countGalleryPhotos(gal.photos);
       var coverHtml = coverUrl
         ? '<img src="' + escapeHtml(coverUrl) + '" alt="' + escapeHtml(gal.title || 'Photo Gallery') + '" loading="lazy" />'
         : '<div class="ovn-gal-cover-empty">No photos yet</div>';
@@ -1707,18 +1815,9 @@
         container.innerHTML = '<div class="ovn-status">' + escapeHtml(cfg.empty) + '</div>';
         return;
       }
-      var gPhotos = Array.isArray(gal.photos) ? gal.photos.filter(function(p) { return p && p.url; }) : [];
-      var galleryItems = gPhotos.map(function(p) { return { url: p.url, caption: p.caption || '', credit: p.credit || '' }; });
-      var descHtml = gal.description ? '<p class="ovn-gal-desc">' + linkify(gal.description, false) + '</p>' : '';
-      var tilesHtml = gPhotos.map(function(ph, idx) {
-        var hasMeta = Boolean((ph.caption && ph.caption.trim()) || (ph.credit && ph.credit.trim()));
-        return '<figure class="ovn-gal-tile" data-lb-idx="' + idx + '">' +
-                 '<div class="ovn-gal-tile-imgwrap"><img src="' + escapeHtml(ph.url) + '" alt="' + escapeHtml(ph.caption || gal.title || '') + '" loading="lazy" /></div>' +
-                 (hasMeta ? '<figcaption class="ovn-gal-tile-cap">' + (ph.caption ? escapeHtml(ph.caption) : '') + (ph.credit ? '<span class="ovn-gal-tile-credit">' + escapeHtml(ph.credit) + '</span>' : '') + '</figcaption>' : '') +
-               '</figure>';
-      }).join('');
-      container.innerHTML = descHtml + (gPhotos.length ? ('<div class="ovn-gal-photo-grid">' + tilesHtml + '</div>') : '<div class="ovn-status">No photos in this gallery yet.</div>');
-      var inlineLb = createReaderController(container);
+      var galleryItems = [];
+      container.innerHTML = buildGalleryBodyHtml(gal, gal.title || 'Photo Gallery', galleryItems, 'ovn-egsec');
+      wireGalleryJumpButtons(container, window);
       container.querySelectorAll('.ovn-gal-tile[data-lb-idx]').forEach(function(tile) {
         tile.addEventListener('click', function() {
           var idx = parseInt(this.getAttribute('data-lb-idx'), 10);
@@ -2118,7 +2217,7 @@
           var title = getItemTitle(cfg, item);
           var photos = Array.isArray(item.photos) ? item.photos : [];
           var photoTexts = photos.map(function(p) {
-            return ((p && p.caption) || '') + ' ' + ((p && p.credit) || '');
+            return ((p && p.title) || '') + ' ' + ((p && p.caption) || '') + ' ' + ((p && p.credit) || '');
           }).join(' ');
           var descPlain = String(item.description || '');
           var haystack = (title + ' ' + (item.category || '') + ' ' + (item.date || '') + ' ' + descPlain + ' ' + photoTexts + ' ' + cfg.displayName).toLowerCase();
