@@ -98,6 +98,9 @@
   flex-shrink: 0;
   background: #fff;
 }
+.ovn-feed .ovn-thumb.ovn-thumb-fit {
+  object-fit: scale-down;
+}
 .ovn-feed .ovn-summary { flex: 1; min-width: 0; }
 .ovn-feed .ovn-title {
   margin: 0 0 2px 0 !important;
@@ -1097,8 +1100,6 @@
     width: var(--ovn-mobile-thumb);
     height: var(--ovn-mobile-thumb);
     aspect-ratio: 1 / 1;
-    object-fit: cover;
-    object-position: center center;
     margin: 0;
   }
   .ovn-feed .ovn-gs-sec-badge {
